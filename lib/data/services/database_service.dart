@@ -27,7 +27,22 @@ class DatabaseService {
       path,
       version: AppConstants.dbVersion,
       onCreate: _onCreate,
+      onUpgrade: _onUpgrade,
     );
+  }
+
+  Future<void> _onUpgrade(Database db, int oldVersion, int newVersion) async {
+    if (oldVersion < 2) {
+      await db.execute('''
+        CREATE TABLE IF NOT EXISTS dynamic_catalog_meta (
+          id TEXT PRIMARY KEY,
+          version INTEGER DEFAULT 1,
+          download_url TEXT,
+          checksum TEXT,
+          synced_at TEXT
+        )
+      ''');
+    }
   }
 
   Future<void> _onCreate(Database db, int version) async {
@@ -107,6 +122,14 @@ class DatabaseService {
   Future<void> saveArtwork(Map<String, dynamic> artwork) async {
     if (!isSupported) return;
     final db = await database;
+    final pixelArtId = artwork['pixel_art_id'];
+    if (pixelArtId != null && pixelArtId.toString().trim().isNotEmpty) {
+      await db.delete(
+        'saved_artworks',
+        where: 'pixel_art_id = ?',
+        whereArgs: [pixelArtId.toString().trim()],
+      );
+    }
     await db.insert(
       'saved_artworks',
       artwork,
@@ -124,6 +147,16 @@ class DatabaseService {
     if (!isSupported) return;
     final db = await database;
     await db.delete('saved_artworks', where: 'id = ?', whereArgs: [id]);
+  }
+
+  Future<void> deleteArtworksByPixelArtId(String pixelArtId) async {
+    if (!isSupported) return;
+    final db = await database;
+    await db.delete(
+      'saved_artworks',
+      where: 'pixel_art_id = ?',
+      whereArgs: [pixelArtId],
+    );
   }
 
   Future<void> saveInProgress(Map<String, dynamic> data) async {

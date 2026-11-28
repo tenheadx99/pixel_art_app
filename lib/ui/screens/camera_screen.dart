@@ -2,25 +2,56 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:image_picker/image_picker.dart';
 import '../../providers/camera_provider.dart';
-import '../../providers/coloring_provider.dart';
 import '../../config/app_constants.dart';
 import '../../data/services/analytics_service.dart';
 import '../../ui/theme/app_style.dart';
 import '../../ui/screens/coloring_screen.dart';
+import '../../ui/screens/pixel_creator_screen.dart';
+import '../../ui/widgets/transitions.dart';
+import '../../ui/widgets/art_preview_painter.dart';
+import '../../l10n/app_localizations.dart';
 
 class CameraScreen extends StatelessWidget {
-  const CameraScreen({super.key});
+  final ImageSource? initialSource;
+  const CameraScreen({super.key, this.initialSource});
+
+  static Future<void> showBlankCanvasDialog(BuildContext context) {
+    return _CameraScreenBodyState.showBlankCanvasDialogStatic(context);
+  }
 
   @override
   Widget build(BuildContext context) {
     return ChangeNotifierProvider(
       create: (_) => CameraProvider(),
-      child: _CameraScreenBody(),
+      child: _CameraScreenBody(initialSource: initialSource),
     );
   }
 }
 
-class _CameraScreenBody extends StatelessWidget {
+class _CameraScreenBody extends StatefulWidget {
+  final ImageSource? initialSource;
+  const _CameraScreenBody({this.initialSource});
+
+  @override
+  State<_CameraScreenBody> createState() => _CameraScreenBodyState();
+}
+
+class _CameraScreenBodyState extends State<_CameraScreenBody> {
+  bool _initialPickDone = false;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.initialSource != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && !_initialPickDone) {
+          _initialPickDone = true;
+          _pickImage(context, context.read<CameraProvider>(), widget.initialSource!);
+        }
+      });
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return Consumer<CameraProvider>(
@@ -28,9 +59,9 @@ class _CameraScreenBody extends StatelessWidget {
         return Scaffold(
           extendBodyBehindAppBar: true,
           appBar: AppBar(
-            title: const Text(
-              'Pixel Art Camera',
-              style: TextStyle(color: Colors.white),
+            title: Text(
+              AppLocalizations.of(context)?.navCamera ?? 'Camera',
+              style: const TextStyle(color: Colors.white),
             ),
             leading: IconButton(
               icon: const Icon(Icons.arrow_back_ios_new, color: Colors.white),
@@ -129,11 +160,17 @@ class _CameraScreenBody extends StatelessWidget {
                 label: 'Gallery',
                 onTap: () => _pickImage(context, camera, ImageSource.gallery),
               ),
-              const SizedBox(width: 20),
+              const SizedBox(width: 14),
               _IconButton(
                 icon: Icons.camera_alt_outlined,
                 label: 'Camera',
                 onTap: () => _pickImage(context, camera, ImageSource.camera),
+              ),
+              const SizedBox(width: 14),
+              _IconButton(
+                icon: Icons.draw_rounded,
+                label: 'Draw Canvas',
+                onTap: () => _showBlankCanvasDialog(context, camera),
               ),
             ],
           ),
@@ -225,6 +262,44 @@ class _CameraScreenBody extends StatelessWidget {
             ].map((c) => _Option(label: '$c', value: c)).toList(),
             selectedValue: camera.maxColors,
             onSelected: (v) => camera.setMaxColors(v as int),
+          ),
+          const SizedBox(height: 12),
+          _buildSettingRow(
+            context,
+            label: 'Filter',
+            options: [
+              _Option(label: 'Normal', value: 'normal'),
+              _Option(label: 'Vibrant', value: 'vibrant'),
+              _Option(label: 'Sepia', value: 'sepia'),
+              _Option(label: 'B&W', value: 'monochrome'),
+            ],
+            selectedValue: camera.filter,
+            onSelected: (v) => camera.setFilter(v as String),
+          ),
+          const SizedBox(height: 8),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Row(
+                children: [
+                  const Icon(Icons.grain_rounded, color: Colors.white70, size: 16),
+                  const SizedBox(width: 8),
+                  Text(
+                    'Retro Dither (Arcade)',
+                    style: TextStyle(
+                      color: Colors.white.withAlpha(200),
+                      fontSize: 13,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                ],
+              ),
+              Switch(
+                value: camera.dither,
+                onChanged: (_) => camera.toggleDither(),
+                activeThumbColor: const Color(0xFF00CEC9),
+              ),
+            ],
           ),
         ],
       ),
@@ -388,6 +463,29 @@ class _CameraScreenBody extends StatelessWidget {
             '${art.gridWidth}x${art.gridHeight}  ·  ${art.colorCount} colors  ·  ${art.fillableCells} cells',
             style: const TextStyle(color: Colors.white70, fontSize: 13),
           ),
+          const SizedBox(height: 12),
+          Container(
+            width: 180,
+            height: 180,
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: Colors.white24, width: 2),
+              color: Colors.black26,
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withAlpha(60),
+                  blurRadius: 10,
+                  offset: const Offset(0, 4),
+                ),
+              ],
+            ),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(14),
+              child: CustomPaint(
+                painter: ArtPreviewPainter(art: art, isCompleted: true),
+              ),
+            ),
+          ),
           const SizedBox(height: 16),
           Row(
             mainAxisAlignment: MainAxisAlignment.center,
@@ -435,16 +533,34 @@ class _CameraScreenBody extends StatelessWidget {
     CameraProvider camera,
     ImageSource source,
   ) async {
-    final picker = ImagePicker();
-    final picked = await picker.pickImage(
-      source: source,
-      maxWidth: 1024,
-      maxHeight: 1024,
-    );
-    if (picked == null) return;
-    final bytes = await picked.readAsBytes();
-    if (context.mounted) {
-      camera.setImage(bytes);
+    try {
+      final picker = ImagePicker();
+      final picked = await picker.pickImage(
+        source: source,
+        maxWidth: 1024,
+        maxHeight: 1024,
+      );
+      if (picked == null) return;
+      final bytes = await picked.readAsBytes();
+      if (context.mounted) {
+        camera.setImage(bytes);
+      }
+    } catch (_) {
+      // pickImage returns null on cancel but THROWS when the OS permission is
+      // denied — without this the button just looks dead and the error is
+      // uncaught.
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              source == ImageSource.camera
+                  ? 'Camera unavailable — check the app\'s camera permission.'
+                  : 'Photos unavailable — check the app\'s photo permission.',
+            ),
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+      }
     }
   }
 
@@ -465,14 +581,124 @@ class _CameraScreenBody extends StatelessWidget {
     }
   }
 
+  void _showBlankCanvasDialog(BuildContext context, CameraProvider camera) {
+    showBlankCanvasDialogStatic(context);
+  }
+
+  static Future<void> showBlankCanvasDialogStatic(BuildContext context) async {
+    int selectedSize = 24;
+    String selectedStyle = 'retro';
+    final nameController = TextEditingController(text: 'My Creation');
+
+    await showDialog(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDlgState) => AlertDialog(
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+          title: const Row(
+            children: [
+              Icon(Icons.draw_rounded, color: Color(0xFF6C5CE7)),
+              SizedBox(width: 10),
+              Text('Blank Canvas'),
+            ],
+          ),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                TextField(
+                  controller: nameController,
+                  decoration: const InputDecoration(
+                    labelText: 'Artwork Title',
+                    border: OutlineInputBorder(),
+                  ),
+                ),
+                const SizedBox(height: 16),
+                const Text(
+                  'Grid Dimensions',
+                  style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
+                ),
+                const SizedBox(height: 8),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: AppConstants.supportedGridSizes.map((s) {
+                    final isSel = selectedSize == s;
+                    return ChoiceChip(
+                      label: Text('${s}x$s'),
+                      selected: isSel,
+                      onSelected: (_) => setDlgState(() => selectedSize = s),
+                    );
+                  }).toList(),
+                ),
+                const SizedBox(height: 16),
+                const Text(
+                  'Palette Style',
+                  style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
+                ),
+                const SizedBox(height: 8),
+                Wrap(
+                  spacing: 8,
+                  children: [
+                    ('retro', 'Retro 8-Bit'),
+                    ('pastel', 'Pastel Pop'),
+                    ('vibrant', 'Vibrant Vivid'),
+                  ].map((style) {
+                    final isSel = selectedStyle == style.$1;
+                    return ChoiceChip(
+                      label: Text(style.$2),
+                      selected: isSel,
+                      onSelected: (_) =>
+                          setDlgState(() => selectedStyle = style.$1),
+                    );
+                  }).toList(),
+                ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: const Text('Cancel'),
+            ),
+            ElevatedButton.icon(
+              onPressed: () {
+                final chosenName = nameController.text.trim().isNotEmpty
+                    ? nameController.text.trim()
+                    : 'My Creation';
+                Navigator.pop(ctx);
+                Navigator.push(
+                  context,
+                  fadeThroughRoute(
+                    PixelCreatorScreen(
+                      title: chosenName,
+                      size: selectedSize,
+                      paletteStyle: selectedStyle,
+                    ),
+                    name: 'pixel_creator',
+                  ),
+                );
+              },
+              icon: const Icon(Icons.draw_rounded),
+              label: const Text('Open Creator'),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: const Color(0xFF6C5CE7),
+                foregroundColor: Colors.white,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   void _startColoring(BuildContext context, art) {
     Navigator.pushReplacement(
       context,
-      MaterialPageRoute(
-        builder: (_) => ChangeNotifierProvider.value(
-          value: context.read<ColoringProvider>(),
-          child: ColoringScreen(art: art),
-        ),
+      fadeThroughRoute(
+        ColoringScreen(art: art),
+        name: 'coloring',
       ),
     );
   }

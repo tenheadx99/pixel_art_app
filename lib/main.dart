@@ -3,54 +3,47 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import 'package:firebase_core/firebase_core.dart';
+import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:firebase_crashlytics/firebase_crashlytics.dart';
-import 'package:package_info_plus/package_info_plus.dart';
+import 'l10n/app_localizations.dart';
 import 'config/app_constants.dart';
 import 'config/app_config.dart';
 import 'config/flavor.dart';
 import 'firebase_options.dart';
 import 'data/services/remote_config_service.dart';
+import 'data/services/economy_config_service.dart';
 import 'data/services/local_storage_service.dart';
 import 'data/services/database_service.dart';
 import 'data/services/ad_service.dart';
 import 'data/services/iap_service.dart';
 import 'data/services/screenshot_service.dart';
 import 'data/services/pixel_converter_service.dart';
+import 'data/services/remote_catalog_service.dart';
+import 'data/services/daily_pixel_service.dart';
 import 'data/services/sound_service.dart';
 import 'data/services/notification_service.dart';
+import 'data/services/deep_link_service.dart';
+import 'data/services/achievement_service.dart';
+import 'data/services/app_config_service.dart';
+import 'data/services/social_links_service.dart';
 import 'data/services/analytics_service.dart';
+import 'data/services/auth_service.dart';
 import 'data/models/pixel_art.dart';
 import 'providers/app_settings_provider.dart';
+import 'providers/auth_provider.dart';
+import 'ui/widgets/pixel_grid.dart';
 import 'providers/coloring_provider.dart';
 import 'providers/gallery_provider.dart';
 import 'ui/screens/splash_screen.dart';
+import 'ui/screens/onboarding_screen.dart';
 import 'ui/screens/home_screen.dart';
-import 'ui/screens/force_update_screen.dart';
 import 'ui/theme/app_style.dart';
 
-bool isVersionOlder(String current, String required) {
-  final currentClean = current.split('+')[0];
-  final requiredClean = required.split('+')[0];
+// Re-exported: isVersionOlder predates config/version_utils.dart and existing
+// callers/tests import it from here.
+export 'config/version_utils.dart' show isVersionOlder;
 
-  final currentParts = currentClean.split('.').map((e) => int.tryParse(e) ?? 0).toList();
-  final requiredParts = requiredClean.split('.').map((e) => int.tryParse(e) ?? 0).toList();
-
-  while (currentParts.length < 3) {
-    currentParts.add(0);
-  }
-  while (requiredParts.length < 3) {
-    requiredParts.add(0);
-  }
-
-  for (int i = 0; i < 3; i++) {
-    if (currentParts[i] < requiredParts[i]) {
-      return true;
-    } else if (currentParts[i] > requiredParts[i]) {
-      return false;
-    }
-  }
-  return false;
-}
+final GlobalKey<NavigatorState> appNavigatorKey = GlobalKey<NavigatorState>();
 
 /// True once Firebase has been initialized in [bootstrapApp] so the per-app
 /// bootstrap can skip re-initializing it (a second init throws duplicate-app).
@@ -79,6 +72,33 @@ Future<void> bootstrapApp() async {
   AppConfig.disableFullScreenAds = !flavor.fullScreenAdsEnabled;
   AppConfig.disableBannerAds = !flavor.bannerAdsEnabled;
 
+  // Warm the fragment shader before any grid paints; without this the
+  // first frame falls back to a whole-grid CPU bake. Fire-and-forget —
+  // PixelGrid retries on its own if this hasn't finished (or failed).
+  if (flavor.cellStyle == CellRenderStyle.gem) {
+    PixelGrid.preloadGemShader();
+  } else if (flavor.cellStyle == CellRenderStyle.crossStitch) {
+    PixelGrid.preloadCrossStitchShader();
+  } else if (flavor.cellStyle == CellRenderStyle.flat) {
+    PixelGrid.preloadFlatShader();
+  } else if (flavor.cellStyle == CellRenderStyle.voxel) {
+    PixelGrid.preloadVoxelShader();
+  } else if (flavor.cellStyle == CellRenderStyle.brick) {
+    PixelGrid.preloadBrickShader();
+  } else if (flavor.cellStyle == CellRenderStyle.bead) {
+    PixelGrid.preloadBeadShader();
+  } else if (flavor.cellStyle == CellRenderStyle.glow) {
+    PixelGrid.preloadGlowShader();
+  } else if (flavor.cellStyle == CellRenderStyle.mosaic) {
+    PixelGrid.preloadMosaicShader();
+  } else if (flavor.cellStyle == CellRenderStyle.sticker) {
+    PixelGrid.preloadStickerShader();
+  } else if (flavor.cellStyle == CellRenderStyle.quilt) {
+    PixelGrid.preloadQuiltShader();
+  } else if (flavor.cellStyle == CellRenderStyle.knit) {
+    PixelGrid.preloadKnitShader();
+  }
+
   // Initialize Firebase early so Crashlytics can capture errors from the very
   // start. Guarded so a Firebase misconfig never blocks core gameplay.
   try {
@@ -86,6 +106,7 @@ Future<void> bootstrapApp() async {
       options: DefaultFirebaseOptions.currentPlatform,
     );
     _firebaseReady = true;
+    FirebaseMessaging.onBackgroundMessage(firebaseMessagingBackgroundHandler);
     final crashlytics = FirebaseCrashlytics.instance;
     // Framework (build/layout/paint) errors → Crashlytics.
     FlutterError.onError = crashlytics.recordFlutterFatalError;
@@ -113,6 +134,8 @@ class AppDependencies {
   final IAPService iapService;
   final ScreenshotService screenshotService;
   final SoundService soundService;
+  final RemoteCatalogService remoteCatalogService;
+  final DailyPixelService dailyPixelService;
 
   const AppDependencies({
     required this.localStorageService,
@@ -120,6 +143,8 @@ class AppDependencies {
     required this.iapService,
     required this.screenshotService,
     required this.soundService,
+    required this.remoteCatalogService,
+    required this.dailyPixelService,
   });
 
   void dispose() {
@@ -141,27 +166,96 @@ class _AppBootstrapState extends State<AppBootstrap>
   List<PixelArt> _preMadeArts = [];
   bool _ready = false;
   bool _bootstrapError = false;
-  bool _forceUpdateRequired = false;
-  String _updateUrl = '';
+  DateTime? _lastBackgroundedAt;
+  DateTime? _lastCatalogFetchAt;
+  static const Duration _catalogRefreshCooldown = Duration(minutes: 15);
 
   @override
   void initState() {
     super.initState();
+    _lastCatalogFetchAt = DateTime.now();
     WidgetsBinding.instance.addObserver(this);
     _bootstrap();
   }
 
+  void _maybeRefreshCatalogOnResume() {
+    final lastFetch = _lastCatalogFetchAt;
+    final now = DateTime.now();
+    if (lastFetch != null && now.difference(lastFetch) < _catalogRefreshCooldown) {
+      return; // Skip heavy remote fetch & JSON deserialization on quick app switches
+    }
+    _lastCatalogFetchAt = now;
+
+    AppConfigService().refreshVersion();
+    final remoteCatalog = _dependencies?.remoteCatalogService;
+    if (remoteCatalog != null) {
+      remoteCatalog.fetchCatalog(_preMadeArts).then((merged) async {
+        try {
+          final catalog = await remoteCatalog
+              .withRestoredCachedArts(merged ?? _preMadeArts);
+          if (mounted && appNavigatorKey.currentContext != null) {
+            final gallery = appNavigatorKey.currentContext!
+                .read<GalleryProvider>();
+            gallery.updateCatalog(
+              catalog,
+              retiredIds: remoteCatalog.retiredIds,
+            );
+          }
+        } catch (_) {}
+      });
+    }
+  }
+
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    // App-open ad on return from background (never on cold start); AdService
-    // applies the pro/first-session/cooldown caps.
-    if (state == AppLifecycleState.resumed && _ready) {
-      final storage = _dependencies?.localStorageService;
-      // Lifetime Pro or an unexpired Plus subscription both suppress the ad.
-      final isPro = (storage?.getBool(AppConstants.proPrefKey) ?? false) ||
-          (storage?.getInt(AppConstants.plusExpiryPrefKey) ?? 0) >
-              DateTime.now().millisecondsSinceEpoch;
-      AdService().showAppOpenAdIfAvailable(isProUser: isPro);
+    if (state == AppLifecycleState.paused) {
+      _lastBackgroundedAt = DateTime.now();
+      // Pause ambient audio playback so audio threads, decoder and CPU wake locks sleep.
+      _dependencies?.soundService.pauseAmbientOnBackground();
+
+      // Immediately flush any in-progress coloring progress to disk so background
+      // termination (LMK) does not lose recent strokes.
+      final currentCtx = appNavigatorKey.currentContext;
+      if (currentCtx != null) {
+        try {
+          currentCtx.read<ColoringProvider>().saveProgress();
+        } catch (_) {}
+      }
+      return;
+    }
+
+    if (state == AppLifecycleState.resumed) {
+      final wasBackgroundedAt = _lastBackgroundedAt;
+      _lastBackgroundedAt = null;
+
+      _dependencies?.soundService.resumeAmbientOnForeground();
+
+      if (_ready) {
+        // Cooldown-throttled catalog check (at most once every 15 minutes) to ensure
+        // resume from background to foreground remains instantaneous and smooth.
+        _maybeRefreshCatalogOnResume();
+
+        // Only show AppOpenAd if the app was backgrounded for at least 3 seconds,
+        // and defer until post-frame so the Flutter SurfaceView is active and touches work.
+        final backgroundDuration = wasBackgroundedAt != null
+            ? DateTime.now().difference(wasBackgroundedAt)
+            : Duration.zero;
+
+        if (backgroundDuration.inSeconds >= 3) {
+          final storage = _dependencies?.localStorageService;
+          // Lifetime Pro, Remove Ads, or an unexpired Plus subscription all suppress the ad.
+          final shouldRemoveAds =
+              (storage?.getBool(AppConstants.proPrefKey) ?? false) ||
+              (storage?.getBool(AppConstants.removeAdsPrefKey) ?? false) ||
+              (storage?.getInt(AppConstants.plusExpiryPrefKey) ?? 0) >
+                  DateTime.now().millisecondsSinceEpoch;
+
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (!mounted) return;
+            AdService().showAppOpenAdIfAvailable(isProUser: shouldRemoveAds);
+          });
+        }
+      }
     }
   }
 
@@ -169,8 +263,9 @@ class _AppBootstrapState extends State<AppBootstrap>
   /// resolves: either into the app or a recoverable error screen (rather than
   /// freezing forever if a step hangs or a critical service throws).
   Future<void> _bootstrap() async {
+    final splashStart = DateTime.now();
     try {
-      await _runBootstrap().timeout(const Duration(seconds: 25));
+      await _runBootstrap(splashStart).timeout(const Duration(seconds: 30));
     } catch (e, st) {
       if (_firebaseReady) {
         FirebaseCrashlytics.instance
@@ -181,26 +276,33 @@ class _AppBootstrapState extends State<AppBootstrap>
     }
   }
 
-  Future<void> _runBootstrap() async {
+  Future<void> _runBootstrap(DateTime splashStart) async {
     final localStorageService = LocalStorageService();
     await localStorageService.init();
 
-    // Remote Config + force-update check. Firebase itself is initialized earlier
-    // in bootstrapApp(); these are non-critical, so failures fall back to
-    // defaults without blocking the app.
+    // AdService persists its per-day interstitial cap through this.
+    AdService().attachStorage(localStorageService);
+    AppConfigService().attachStorage(localStorageService);
+    RemoteConfigService().attachStorage(localStorageService);
+    SocialLinksService().attachStorage(localStorageService);
+
+    // UMP consent + Mobile Ads SDK init needs neither Remote Config nor IAP
+    // (ad unit IDs are read from RC at load time, after the await below), so
+    // it runs concurrently with the rest of bootstrap instead of serially.
+    final adInitFuture = AdService().initialize();
+
+    // Remote Config + dynamic app updates (via Firestore + RC fallback).
+    // Firebase itself is initialized earlier in bootstrapApp(); these are
+    // non-critical, so failures fall back to defaults without blocking the app.
     try {
-      await AnalyticsService().init(flavorName: currentFlavor.name);
-      final remoteConfig = RemoteConfigService();
-      await remoteConfig.initialize();
-
-      final packageInfo = await PackageInfo.fromPlatform();
-      final currentVersion = packageInfo.version;
-      final minVersion = remoteConfig.minRequiredVersion;
-
-      if (isVersionOlder(currentVersion, minVersion)) {
-        _forceUpdateRequired = true;
-        _updateUrl = remoteConfig.forceUpdateUrl;
-      }
+      await Future.wait([
+        AnalyticsService().init(flavorName: currentFlavor.name),
+        RemoteConfigService().initialize(),
+        EconomyConfigService().initialize(),
+        AppConfigService().initialize(),
+        SocialLinksService().initialize(storage: localStorageService),
+        AchievementService().initialize(),
+      ]).timeout(const Duration(seconds: 5));
     } catch (e) {
       // Remote Config/PackageInfo are non-critical; continue with defaults.
     }
@@ -208,10 +310,11 @@ class _AppBootstrapState extends State<AppBootstrap>
     final soundService = SoundService();
     await soundService.init();
 
-    // Local-only daily reminders. Initializing here registers the tap handler
-    // and captures the launch payload if the app was opened from a reminder;
-    // actual (re)scheduling happens once settings load (syncDailyReminders).
+    // Local reminders and live FCM push notifications with rich images.
     await NotificationService.instance.init();
+    NotificationService.instance.initPushNotifications(currentFlavor.name);
+    // Deep links and Android App Links
+    DeepLinkService.instance.init();
 
     final deps = AppDependencies(
       localStorageService: localStorageService,
@@ -219,9 +322,15 @@ class _AppBootstrapState extends State<AppBootstrap>
       iapService: IAPService(),
       screenshotService: ScreenshotService(localStorageService),
       soundService: soundService,
+      remoteCatalogService: RemoteCatalogService(localStorageService),
+      dailyPixelService: DailyPixelService(localStorageService),
     );
 
-    await deps.iapService.initialize();
+    try {
+      await deps.iapService.initialize().timeout(const Duration(seconds: 4));
+    } catch (_) {
+      // Store/IAP unavailable or timed out; continue
+    }
 
     final preMade = await PixelConverterService().loadPreMadeAssets();
 
@@ -229,10 +338,33 @@ class _AppBootstrapState extends State<AppBootstrap>
     final hadFirstSession = localStorageService.getBool('had_first_session');
     localStorageService.setBool('had_first_session', true);
 
-    await AdService().initialize();
-    AdService()
-      ..isFirstSession = !hadFirstSession
-      ..loadAppOpenAd();
+    // Initialize session state (returning Google/Email user)
+    await AuthService().initialize();
+
+    try {
+      await adInitFuture.timeout(const Duration(seconds: 6));
+    } catch (_) {
+      // Ad init timed out or delayed; continue
+    }
+
+    AdService().isFirstSession = !hadFirstSession;
+    if (AdService().isInitialized) {
+      if (AppConfig.showAds && !AppConfig.disableAds) {
+        AdService()
+          ..loadAppOpenAd()
+          // Warm the rewarded cache so the first watch-ad tap shows instantly.
+          // Not gated by isFirstSession: rewarded ads are user-initiated.
+          ..preloadRewardedAd();
+      }
+    }
+
+    // Ensure splash entrance animation has time to settle smoothly so the
+    // user experiences a clean, single splash screen without flickering.
+    final elapsed = DateTime.now().difference(splashStart);
+    const minSplashDuration = Duration(milliseconds: 1500);
+    if (elapsed < minSplashDuration) {
+      await Future.delayed(minSplashDuration - elapsed);
+    }
 
     if (!mounted) return;
     setState(() {
@@ -268,12 +400,6 @@ class _AppBootstrapState extends State<AppBootstrap>
       );
     }
 
-    if (_forceUpdateRequired) {
-      return _AppShell(
-        child: ForceUpdateScreen(updateUrl: _updateUrl),
-      );
-    }
-
     return MultiProvider(
       providers: [
         Provider<LocalStorageService>.value(
@@ -283,13 +409,20 @@ class _AppBootstrapState extends State<AppBootstrap>
         Provider<IAPService>.value(value: _dependencies!.iapService),
         Provider<AdService>.value(value: AdService()),
         Provider<SoundService>.value(value: _dependencies!.soundService),
+        ChangeNotifierProvider<SocialLinksService>.value(
+          value: SocialLinksService(),
+        ),
+        ChangeNotifierProvider<AuthProvider>(
+          create: (_) => AuthProvider(_dependencies!.localStorageService),
+        ),
         ChangeNotifierProvider<AppSettingsProvider>(
           create: (_) {
             final provider = AppSettingsProvider(
               _dependencies!.localStorageService,
             );
-            // Top up the on-device reminder schedule once settings are loaded.
-            provider.loadSettings().then((_) => provider.syncDailyReminders());
+            // Settings are loaded here; reminder sync / permission request
+            // is deferred to the artwork listing screen (HomeScreen).
+            provider.loadSettings();
             provider.listenToIAP(_dependencies!.iapService.purchaseStream);
             // Re-deliver past purchases (e.g. Pro after a reinstall); must
             // run after listenToIAP so the restored events are observed.
@@ -302,8 +435,33 @@ class _AppBootstrapState extends State<AppBootstrap>
             final provider = GalleryProvider(
               _dependencies!.localStorageService,
               _dependencies!.databaseService,
+              _dependencies!.remoteCatalogService,
+              _dependencies!.dailyPixelService,
             );
             provider.loadCatalog(_preMadeArts);
+            // Bundled art shows immediately; the admin-published Firestore
+            // catalog (new artworks + overrides) merges in when the fetch
+            // lands. Unchanged catalogs are served from Firestore's local
+            // cache, so this is one doc read on most launches.
+            final remoteCatalog = _dependencies!.remoteCatalogService;
+            remoteCatalog.fetchCatalog(_preMadeArts).then((merged) async {
+              // Runs on both outcomes: cached remote artworks the user has
+              // progress on must survive a failed fetch (offline) too. The
+              // catch keeps a surprise throw in this unawaited chain from
+              // surfacing as a fatal uncaught async error — the bundled
+              // catalog is already showing, so degrading silently is correct.
+              try {
+                final catalog = await remoteCatalog
+                    .withRestoredCachedArts(merged ?? _preMadeArts);
+                provider.updateCatalog(
+                  catalog,
+                  retiredIds: remoteCatalog.retiredIds,
+                );
+                // Pin today's daily only once the merged catalog is in, so an
+                // admin-scheduled remote artwork can actually be found.
+                provider.resolveDailyArt();
+              } catch (_) {}
+            });
             return provider;
           },
         ),
@@ -372,6 +530,8 @@ class _AppShell extends StatelessWidget {
       debugShowCheckedModeBanner: false,
       theme: AppStyle.lightTheme(),
       darkTheme: AppStyle.darkTheme(),
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      supportedLocales: AppLocalizations.supportedLocales,
       home: child,
     );
   }
@@ -382,39 +542,25 @@ class _AppShellWithDeps extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final storage = context.read<LocalStorageService>();
+    final hasSeenOnboarding = storage.getBool('has_seen_onboarding');
+
     return Consumer<AppSettingsProvider>(
       builder: (context, settings, _) {
         return MaterialApp(
+          navigatorKey: appNavigatorKey,
           title: FlavorConfig.current.appName,
           debugShowCheckedModeBanner: false,
           themeMode: settings.isDarkMode ? ThemeMode.dark : ThemeMode.light,
           theme: AppStyle.lightTheme(),
           darkTheme: AppStyle.darkTheme(),
+          locale: settings.appLocale,
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
           navigatorObservers: [AnalyticsService().observer],
-          home: const _IntroFlow(),
-        );
-      },
-    );
-  }
-}
-
-class _IntroFlow extends StatelessWidget {
-  const _IntroFlow();
-
-  @override
-  Widget build(BuildContext context) {
-    return SplashScreen(
-      canContinue: true,
-      displayDuration: const Duration(seconds: 2),
-      loadingMessage: 'Loading your next canvas...',
-      onFinished: () {
-        Navigator.of(context).pushReplacement(
-          PageRouteBuilder(
-            pageBuilder: (_, _, _) => const HomeScreen(),
-            transitionDuration: const Duration(milliseconds: 600),
-            transitionsBuilder: (_, animation, _, child) =>
-                FadeTransition(opacity: animation, child: child),
-          ),
+          home: hasSeenOnboarding
+              ? const HomeScreen()
+              : const OnboardingScreen(),
         );
       },
     );

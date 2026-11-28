@@ -116,7 +116,48 @@ platform :android do
   end
 
   desc "Upload build to production only (skip metadata and screenshots)"
-  lane :upload_only do
+  lane :upload_only do |options|
+    flavor = options[:flavor] || "original"
+
+    gradle_flavor = case flavor
+                    when "stitch", "crossStitch", "cross_stitch" then "crossStitch"
+                    else flavor
+                    end
+
+    dart_flavor = case flavor
+                  when "crossStitch", "cross_stitch", "stitch" then "stitch"
+                  else flavor
+                  end
+
+    target_file = case flavor
+                  when "original" then "lib/main.dart"
+                  when "crossStitch", "cross_stitch", "stitch" then "lib/main_cross_stitch.dart"
+                  else "lib/main_#{flavor}.dart"
+                  end
+
+    package_names = {
+      "original" => "com.tenhead.pixelyart",
+      "devotional" => "com.tenhead.divinepixels",
+      "anime" => "com.tenhead.animepixels",
+      "pixelcalm" => "com.tenhead.pixelcalm",
+      "diamond" => "com.tenhead.gemart",
+      "bible" => "com.tenhead.bible",
+      "crossStitch" => "com.tenhead.craftcolor",
+      "cross_stitch" => "com.tenhead.craftcolor",
+      "stitch" => "com.tenhead.craftcolor",
+      "brick" => "com.tenhead.brickart",
+      "bead" => "com.tenhead.beadart",
+      "knit" => "com.tenhead.knitart",
+      "mosaic" => "com.tenhead.mosaicart",
+      "glow" => "com.tenhead.glowart",
+      "sticker" => "com.tenhead.stickerart",
+      "quilt" => "com.tenhead.quiltart",
+      "voxel" => "com.tenhead.voxelart"
+    }
+
+    package_name = package_names[flavor]
+    UI.user_error!("Unknown flavor: #{flavor}") unless package_name
+
     # Validate Google Play credentials
     play_key = ENV["PLAY_JSON_KEY"] || File.join(PROJECT_ROOT, "play-store-key.json")
     unless (ENV["PLAY_JSON_KEY"] && !ENV["PLAY_JSON_KEY"].empty?) || File.exist?(play_key)
@@ -124,22 +165,26 @@ platform :android do
     end
 
     # Build the signed release AAB if it does not exist
-    aab_path = File.join(PROJECT_ROOT, "build", "app", "outputs", "bundle", "originalRelease", "app-original-release.aab")
-    if File.exist?(aab_path)
+    aab_path = File.join(PROJECT_ROOT, "build", "app", "outputs", "bundle", "#{gradle_flavor}Release", "app-#{gradle_flavor}-release.aab")
+    if File.exist?(aab_path) && (options[:rebuild] != true && options[:rebuild] != "true")
       UI.message("Signed App Bundle (.aab) already exists at #{aab_path}. Skipping rebuild!")
     else
-      build_signed
+      UI.message("Building signed App Bundle for flavor: #{flavor}...")
+      sh("flutter", "pub", "get")
+      sh("flutter", "build", "appbundle", "--release", "--flavor", gradle_flavor, "-t", target_file, "--dart-define=FLAVOR=#{dart_flavor}")
     end
 
     # Dynamic credential handling
     upload_params = {
+      package_name: package_name,
       track: "production",
-      release_status: "completed",
-      aab: File.join(PROJECT_ROOT, "build", "app", "outputs", "bundle", "originalRelease", "app-original-release.aab"),
+      release_status: options[:release_status] || "completed",
+      aab: aab_path,
       skip_upload_apk: true,
       skip_upload_metadata: true,
       skip_upload_images: true,
-      skip_upload_screenshots: true
+      skip_upload_screenshots: true,
+      skip_upload_changelogs: true
     }
 
     if play_key
@@ -151,7 +196,22 @@ platform :android do
     end
 
     # Upload AAB only to production
+    UI.message("Uploading #{flavor} build (#{aab_path}) to Google Play production for #{package_name}...")
     upload_to_play_store(upload_params)
+    UI.success("Successfully uploaded #{flavor} build to Google Play production!")
+  end
+
+  desc "Upload all production flavor builds to Google Play production (skip metadata and screenshots)"
+  lane :upload_only_all do |options|
+    rebuild = options[:rebuild] == true || options[:rebuild] == "true"
+    production_flavors = ["original", "crossStitch", "diamond", "anime", "pixelcalm", "devotional", "bible"]
+    production_flavors.each do |flv|
+      UI.message("##################################################")
+      UI.message("Starting production upload for flavor: #{flv}")
+      UI.message("##################################################")
+      upload_only(flavor: flv, rebuild: rebuild)
+    end
+    UI.success("All 7 production flavor builds successfully uploaded to Google Play production!")
   end
 
   desc "Full deploy to production: build + upload + content rating"
@@ -291,18 +351,53 @@ platform :android do
     upload_to_play_store(params)
   end
 
-  desc "Deploy a specific flavor (devotional, anime, pixelcalm, diamond) to Google Play"
+  desc "Deploy a specific flavor (devotional, anime, pixelcalm, diamond, bible, crossStitch) to Google Play"
   lane :deploy_flavor do |options|
     flavor = options[:flavor]
     build_only = options[:build_only] == true || options[:build_only] == "true"
+    metadata_only = options[:metadata_only] == true || options[:metadata_only] == "true"
+    bundle_only = options[:bundle_only] == true || options[:bundle_only] == "true"
     UI.user_error!("Please specify a flavor (e.g. fastlane android deploy_flavor flavor:devotional)") unless flavor
+
+    gradle_flavor = case flavor
+                    when "stitch", "crossStitch", "cross_stitch" then "crossStitch"
+                    else flavor
+                    end
+
+    dart_flavor = case flavor
+                  when "crossStitch", "cross_stitch", "stitch" then "stitch"
+                  else flavor
+                  end
+
+    target_file = case flavor
+                  when "original" then "lib/main.dart"
+                  when "crossStitch", "cross_stitch", "stitch" then "lib/main_cross_stitch.dart"
+                  else "lib/main_#{flavor}.dart"
+                  end
+
+    meta_flavor = case flavor
+                  when "stitch", "crossStitch", "cross_stitch" then "crossStitch"
+                  else flavor
+                  end
 
     package_names = {
       "original" => "com.tenhead.pixelyart",
       "devotional" => "com.tenhead.divinepixels",
       "anime" => "com.tenhead.animepixels",
       "pixelcalm" => "com.tenhead.pixelcalm",
-      "diamond" => "com.tenhead.gemart"
+      "diamond" => "com.tenhead.gemart",
+      "bible" => "com.tenhead.bible",
+      "crossStitch" => "com.tenhead.craftcolor",
+      "cross_stitch" => "com.tenhead.craftcolor",
+      "stitch" => "com.tenhead.craftcolor",
+      "brick" => "com.tenhead.brickart",
+      "bead" => "com.tenhead.beadart",
+      "knit" => "com.tenhead.knitart",
+      "mosaic" => "com.tenhead.mosaicart",
+      "glow" => "com.tenhead.glowart",
+      "sticker" => "com.tenhead.stickerart",
+      "quilt" => "com.tenhead.quiltart",
+      "voxel" => "com.tenhead.voxelart"
     }
 
     package_name = package_names[flavor]
@@ -314,16 +409,16 @@ platform :android do
       UI.user_error!("Play credentials not found. Set PLAY_JSON_KEY env var or add play-store-key.json to the project root.")
     end
 
-    # 1. Sync metadata from Metadata.<flavor>.json
-    metadata_filename = flavor == "original" ? "Metadata.json" : "Metadata.#{flavor}.json"
+    # 1. Sync metadata from Metadata.<flavor>.json (skip if build_only or bundle_only)
+    metadata_filename = meta_flavor == "original" ? "Metadata.json" : "Metadata.#{meta_flavor}.json"
     metadata_file = File.join(PROJECT_ROOT, "fastlane", metadata_filename)
     
-    if !build_only && File.exist?(metadata_file)
+    if !build_only && !bundle_only && File.exist?(metadata_file)
       UI.message("Syncing text metadata from #{metadata_filename}...")
       metadata = JSON.parse(File.read(metadata_file))
       
       metadata.each do |locale, data|
-        flavor_meta_subpath = flavor == "original" ? "android" : File.join(flavor, "android")
+        flavor_meta_subpath = meta_flavor == "original" ? "android" : File.join(meta_flavor, "android")
         locale_dir = File.join(PROJECT_ROOT, "fastlane", "metadata", flavor_meta_subpath, locale)
         FileUtils.mkdir_p(locale_dir)
 
@@ -340,29 +435,45 @@ platform :android do
       end
       UI.success("Text metadata successfully updated for #{flavor}!")
     else
-      UI.message("No metadata file found at #{metadata_file}. Skipping text sync.")
+      UI.message("Skipping text metadata sync.")
     end
 
-    # 2. Build the signed release AAB
-    target_file = flavor == "original" ? "lib/main.dart" : "lib/main_#{flavor}.dart"
-    
-    UI.message("Building signed App Bundle for flavor: #{flavor}...")
-    sh("flutter", "pub", "get")
-    sh("flutter", "build", "appbundle", "--release", "--flavor", flavor, "-t", target_file, "--dart-define=FLAVOR=#{flavor}")
+    # 2. Build the signed release AAB (unless metadata_only)
+    aab_path = File.join(PROJECT_ROOT, "build", "app", "outputs", "bundle", "#{gradle_flavor}Release", "app-#{gradle_flavor}-release.aab")
+    unless metadata_only
+      if File.exist?(aab_path) && (options[:rebuild] != true && options[:rebuild] != "true")
+        UI.message("Signed App Bundle (.aab) already exists at #{aab_path}. Skipping rebuild!")
+      else
+        UI.message("Building signed App Bundle for flavor: #{flavor}...")
+        sh("flutter", "pub", "get")
+        sh("flutter", "build", "appbundle", "--release", "--flavor", gradle_flavor, "-t", target_file, "--dart-define=FLAVOR=#{dart_flavor}")
+      end
+    end
 
     # 3. Upload to Google Play
-    flavor_meta_dir = flavor == "original" ? "android" : File.join(flavor, "android")
+    flavor_meta_dir = meta_flavor == "original" ? "android" : File.join(meta_flavor, "android")
+    has_screenshots = Dir.glob(File.join(PROJECT_ROOT, "fastlane", "metadata", flavor_meta_dir, "*", "images", "phoneScreenshots", "*")).any?
+    skip_screenshots = options.key?(:skip_screenshots) ? (options[:skip_screenshots] == true || options[:skip_screenshots] == "true") : !has_screenshots
+
+    release_status = options[:release_status] || "draft"
+
     upload_params = {
       package_name: package_name,
-      track: "production",
-      release_status: "draft",
-      aab: File.join(PROJECT_ROOT, "build", "app", "outputs", "bundle", "#{flavor}Release", "app-#{flavor}-release.aab"),
       skip_upload_apk: true,
-      skip_upload_metadata: build_only,
-      skip_upload_images: build_only,
-      skip_upload_screenshots: build_only,
+      skip_upload_aab: metadata_only,
+      skip_upload_metadata: build_only || bundle_only,
+      skip_upload_images: build_only || bundle_only,
+      skip_upload_screenshots: build_only || bundle_only || skip_screenshots,
+      skip_upload_changelogs: true,
       metadata_path: File.join(PROJECT_ROOT, "fastlane", "metadata", flavor_meta_dir)
     }
+
+    unless metadata_only
+      upload_params[:track] = "production"
+      upload_params[:release_status] = release_status
+      upload_params[:aab] = aab_path
+      upload_params[:skip_upload_changelogs] = false
+    end
 
     if play_key
       if play_key.strip.start_with?("{")
@@ -372,8 +483,106 @@ platform :android do
       end
     end
 
-    UI.message("Uploading #{flavor} AAB to Play Store for package: #{package_name}...")
+    UI.message("Uploading #{flavor} metadata to Play Store for package: #{package_name}...")
     upload_to_play_store(upload_params)
     UI.success("Successfully deployed flavor #{flavor} to production on Google Play!")
   end
+
+  desc "Upload AAB to Google Play Internal App Sharing"
+  lane :upload_internal_sharing do |options|
+    flavor = options[:flavor] || "original"
+    gradle_flavor = case flavor
+                    when "stitch", "crossStitch", "cross_stitch" then "crossStitch"
+                    else flavor
+                    end
+    aab_path = File.join(PROJECT_ROOT, "build", "app", "outputs", "bundle", "#{gradle_flavor}Release", "app-#{gradle_flavor}-release.aab")
+
+    unless File.exist?(aab_path)
+      UI.user_error!("AAB not found at #{aab_path}. Please build it first.")
+    end
+
+    play_key = ENV["PLAY_JSON_KEY"] || File.join(PROJECT_ROOT, "play-store-key.json")
+    unless (ENV["PLAY_JSON_KEY"] && !ENV["PLAY_JSON_KEY"].empty?) || File.exist?(play_key)
+      UI.user_error!("Play credentials not found. Set PLAY_JSON_KEY env var or add play-store-key.json.")
+    end
+
+    package_name = case flavor
+                   when "crossStitch", "cross_stitch", "stitch" then "com.tenhead.craftcolor"
+                   when "devotional" then "com.tenhead.divinepixels"
+                   when "anime"      then "com.tenhead.animepixels"
+                   when "pixelcalm"  then "com.tenhead.pixelcalm"
+                   when "diamond"    then "com.tenhead.gemart"
+                   when "bible"      then "com.tenhead.bible"
+                   else                   "com.tenhead.pixelyart"
+                   end
+
+    sharing_params = {
+      package_name: package_name,
+      aab: aab_path
+    }
+
+    if play_key.strip.start_with?("{")
+      sharing_params[:json_key_data] = play_key
+    else
+      sharing_params[:json_key] = play_key
+    end
+
+    url = upload_to_play_store_internal_app_sharing(sharing_params)
+    UI.success("Uploaded to Internal App Sharing successfully!")
+    UI.important("Download link: #{url}")
+    url
+  end
+
+  desc "Upload AAB to Google Play Internal Testing track"
+  lane :upload_internal_track do |options|
+    flavor = options[:flavor] || "original"
+    gradle_flavor = case flavor
+                    when "stitch", "crossStitch", "cross_stitch" then "crossStitch"
+                    else flavor
+                    end
+    aab_path = File.join(PROJECT_ROOT, "build", "app", "outputs", "bundle", "#{gradle_flavor}Release", "app-#{gradle_flavor}-release.aab")
+
+    unless File.exist?(aab_path)
+      UI.user_error!("AAB not found at #{aab_path}. Please build it first.")
+    end
+
+    play_key = ENV["PLAY_JSON_KEY"] || File.join(PROJECT_ROOT, "play-store-key.json")
+    unless (ENV["PLAY_JSON_KEY"] && !ENV["PLAY_JSON_KEY"].empty?) || File.exist?(play_key)
+      UI.user_error!("Play credentials not found. Set PLAY_JSON_KEY env var or add play-store-key.json.")
+    end
+
+    package_name = case flavor
+                   when "crossStitch", "cross_stitch", "stitch" then "com.tenhead.craftcolor"
+                   when "devotional" then "com.tenhead.divinepixels"
+                   when "anime"      then "com.tenhead.animepixels"
+                   when "pixelcalm"  then "com.tenhead.pixelcalm"
+                   when "diamond"    then "com.tenhead.gemart"
+                   when "bible"      then "com.tenhead.bible"
+                   else                   "com.tenhead.pixelyart"
+                   end
+
+    upload_params = {
+      package_name: package_name,
+      track: "internal",
+      release_status: "completed",
+      aab: aab_path,
+      skip_upload_apk: true,
+      skip_upload_metadata: true,
+      skip_upload_images: true,
+      skip_upload_screenshots: true,
+      skip_upload_changelogs: true
+    }
+
+    if play_key.strip.start_with?("{")
+      upload_params[:json_key_data] = play_key
+    else
+      upload_params[:json_key] = play_key
+    end
+
+    UI.message("Uploading #{flavor} AAB to Google Play Internal Testing track...")
+    upload_to_play_store(upload_params)
+    UI.success("Uploaded to Internal Testing track successfully!")
+  end
 end
+
+

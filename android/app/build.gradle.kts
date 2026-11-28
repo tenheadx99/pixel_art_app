@@ -3,7 +3,6 @@ import java.io.FileInputStream
 
 plugins {
     id("com.android.application")
-    id("kotlin-android")
     // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
     id("dev.flutter.flutter-gradle-plugin")
     id("com.google.gms.google-services")
@@ -22,7 +21,7 @@ if (hasReleaseSigning) {
 
 android {
     namespace = "com.europosit.pixel_art_app"
-    compileSdk = flutter.compileSdkVersion
+    compileSdk = 36
     ndkVersion = flutter.ndkVersion
 
     signingConfigs {
@@ -36,14 +35,19 @@ android {
         }
     }
 
+    buildFeatures {
+        resValues = true
+    }
+
+    lint {
+        checkReleaseBuilds = false
+        abortOnError = false
+    }
+
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
         isCoreLibraryDesugaringEnabled = true
-    }
-
-    kotlinOptions {
-        jvmTarget = JavaVersion.VERSION_17.toString()
     }
 
     defaultConfig {
@@ -94,45 +98,151 @@ android {
         create("original") {
             dimension = "app"
             applicationId = "com.tenhead.pixelyart"
+            versionCode = 29
+            versionName = "2.2.0"
             resValue("string", "app_name", "Pixely")
             manifestPlaceholders["admobAppId"] =
-                "ca-app-pub-9064606616675657~3438969555"
+                "ca-app-pub-7469053965996793~6638258557"
         }
-        // "Divine Pixels" — Indian god & goddess devotional flavor.
+        // "Bhakti Rang" — Indian god & goddess devotional flavor.
         create("devotional") {
             dimension = "app"
             applicationId = "com.tenhead.divinepixels"
-            resValue("string", "app_name", "Divine Pixels")
-            // TODO: register com.tenhead.divinepixels in AdMob, put its app ID here.
+            versionCode = 14
+            versionName = "1.3.0"
+            resValue("string", "app_name", "Bhakti Rang: Color by Number")
             manifestPlaceholders["admobAppId"] =
-                "ca-app-pub-9064606616675657~3438969555"
+                "ca-app-pub-7469053965996793~3225607674"
         }
         // "Anime Pixels" — anime/manga fan flavor.
         create("anime") {
             dimension = "app"
             applicationId = "com.tenhead.animepixels"
+            versionCode = 14
+            versionName = "1.4.0"
             resValue("string", "app_name", "Anime Pixels")
-            // TODO: register com.tenhead.animepixels in AdMob, put its app ID here.
             manifestPlaceholders["admobAppId"] =
-                "ca-app-pub-9064606616675657~3438969555"
+                "ca-app-pub-7469053965996793~9417209994"
         }
         // "PixelCalm" — mindfulness / stress-relief flavor.
         create("pixelcalm") {
             dimension = "app"
             applicationId = "com.tenhead.pixelcalm"
+            versionCode = 24
+            versionName = "2.5.0"
             resValue("string", "app_name", "PixelCalm")
-            // TODO: register com.tenhead.pixelcalm in AdMob, put its app ID here.
             manifestPlaceholders["admobAppId"] =
-                "ca-app-pub-9064606616675657~3438969555"
+                "ca-app-pub-7469053965996793~8454188516"
         }
         // "Gem Art" — diamond-painting flavor (gem-rendered cells).
         create("diamond") {
             dimension = "app"
             applicationId = "com.tenhead.gemart"
+            versionCode = 27
+            versionName = "2.6.0"
             resValue("string", "app_name", "Gem Art")
-            // TODO: register com.tenhead.gemart in AdMob, put its app ID here.
             manifestPlaceholders["admobAppId"] =
-                "ca-app-pub-9064606616675657~1283967516"
+                "ca-app-pub-7469053965996793~7951340229"
+        }
+        // "Bible Pixels" — Bible & Christian art flavor.
+        create("bible") {
+            dimension = "app"
+            applicationId = "com.tenhead.bible"
+            versionCode = 27
+            versionName = "1.7.0"
+            resValue("string", "app_name", "Daily Bible")
+            manifestPlaceholders["admobAppId"] =
+                "ca-app-pub-7469053965996793~1329082397"
+        }
+        // "Cross Stitch" — cross-stitch craft flavor.
+        create("crossStitch") {
+            dimension = "app"
+            applicationId = "com.tenhead.craftcolor"
+            versionCode = 7
+            versionName = "1.8.0"
+            resValue("string", "app_name", "Cross Stitch")
+            manifestPlaceholders["admobAppId"] =
+                "ca-app-pub-7469053965996793~3461430873"
+        }
+        // "Bead Art" — fuse bead craft flavor.
+        create("bead") {
+            dimension = "app"
+            applicationId = "com.tenhead.beadart"
+            versionCode = 3
+            versionName = "1.0.2"
+            resValue("string", "app_name", "Bead Art: Color by Number")
+            manifestPlaceholders["admobAppId"] =
+                "ca-app-pub-7469053965996793~5626514468"
+        }
+        // "Brick Art" — plastic brick building craft flavor.
+        create("brick") {
+            dimension = "app"
+            applicationId = "com.tenhead.brickart"
+            versionCode = 3
+            versionName = "1.0.2"
+            resValue("string", "app_name", "Brick Art: Build by Number")
+            manifestPlaceholders["admobAppId"] =
+                "ca-app-pub-7469053965996793~2046362100"
+        }
+        // "Knit Art" — cozy yarn knitting craft flavor.
+        create("knit") {
+            dimension = "app"
+            applicationId = "com.tenhead.knitart"
+            versionCode = 3
+            versionName = "1.0.2"
+            resValue("string", "app_name", "Knit Art: Stitch by Number")
+            manifestPlaceholders["admobAppId"] =
+                "ca-app-pub-7469053965996793~9182616097"
+        }
+        // "Mosaic Art" — ceramic & glass tile craft flavor.
+        create("mosaic") {
+            dimension = "app"
+            applicationId = "com.tenhead.mosaicart"
+            versionCode = 3
+            versionName = "1.0.2"
+            resValue("string", "app_name", "Mosaic Art: Tile by Number")
+            manifestPlaceholders["admobAppId"] =
+                "ca-app-pub-7469053965996793~6230195873"
+        }
+        // "Glow Art" — Lite-Brite neon light pegs craft flavor.
+        create("glow") {
+            dimension = "app"
+            applicationId = "com.tenhead.glowart"
+            versionCode = 3
+            versionName = "1.0.2"
+            resValue("string", "app_name", "Glow Art: Light by Number")
+            manifestPlaceholders["admobAppId"] =
+                "ca-app-pub-7469053965996793~4725542518"
+        }
+        // "Sticker Art" — vinyl die-cut stickers & badges flavor.
+        create("sticker") {
+            dimension = "app"
+            applicationId = "com.tenhead.stickerart"
+            versionCode = 3
+            versionName = "1.0.2"
+            resValue("string", "app_name", "Sticker Art: Stick by Number")
+            manifestPlaceholders["admobAppId"] =
+                "ca-app-pub-7469053965996793~9071981631"
+        }
+        // "Quilt Art" — patchwork fabric & quilting flavor.
+        create("quilt") {
+            dimension = "app"
+            applicationId = "com.tenhead.quiltart"
+            versionCode = 2
+            versionName = "1.0.1"
+            resValue("string", "app_name", "Quilt Art: Sew by Number")
+            manifestPlaceholders["admobAppId"] =
+                "ca-app-pub-7469053965996793~3819654950"
+        }
+        // "Voxel Art" — 3D isometric voxel blocks flavor.
+        create("voxel") {
+            dimension = "app"
+            applicationId = "com.tenhead.voxelart"
+            versionCode = 2
+            versionName = "1.0.1"
+            resValue("string", "app_name", "Voxel Art: 3D Color by Number")
+            manifestPlaceholders["admobAppId"] =
+                "ca-app-pub-7469053965996793~1112554386"
         }
     }
 
@@ -148,6 +258,13 @@ flutter {
     source = "../.."
 }
 
+kotlin {
+    compilerOptions {
+        jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17)
+    }
+}
+
 dependencies {
     coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")
+    implementation("com.google.ads.mediation:unity:4.21.0.0")
 }

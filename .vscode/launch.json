@@ -9,34 +9,12 @@
     "version": "0.2.0",
     "configurations": [
         {
-            "name": "Pixely (original)",
-            "request": "launch",
-            "type": "dart",
-            "program": "lib/main.dart",
-            "toolArgs": ["--flavor", "original", "--dart-define=FLAVOR=original"]
-        },
-        {
             "name": "Pixely (original, profile)",
             "request": "launch",
             "type": "dart",
             "flutterMode": "profile",
             "program": "lib/main.dart",
             "toolArgs": ["--flavor", "original", "--dart-define=FLAVOR=original"]
-        },
-        {
-            "name": "Pixely (original, release)",
-            "request": "launch",
-            "type": "dart",
-            "flutterMode": "release",
-            "program": "lib/main.dart",
-            "toolArgs": ["--flavor", "original", "--dart-define=FLAVOR=original"]
-        },
-        {
-            "name": "Divine Pixels (devotional)",
-            "request": "launch",
-            "type": "dart",
-            "program": "lib/main_devotional.dart",
-            "toolArgs": ["--flavor", "devotional", "--dart-define=FLAVOR=devotional"]
         },
         {
             "name": "Divine Pixels (devotional, profile)",
@@ -47,49 +25,20 @@
             "toolArgs": ["--flavor", "devotional", "--dart-define=FLAVOR=devotional"]
         },
         {
-            "name": "Divine Pixels (devotional, release)",
+            "name": "Anime Pixels (anime, profile)",
             "request": "launch",
             "type": "dart",
-            "flutterMode": "release",
-            "program": "lib/main_devotional.dart",
-            "toolArgs": ["--flavor", "devotional", "--dart-define=FLAVOR=devotional"]
-        },
-        {
-            "name": "Anime Pixels (anime)",
-            "request": "launch",
-            "type": "dart",
+            "flutterMode": "profile",
             "program": "lib/main_anime.dart",
             "toolArgs": ["--flavor", "anime", "--dart-define=FLAVOR=anime"]
         },
         {
-            "name": "Anime Pixels (anime, release)",
+            "name": "PixelCalm (pixelcalm, profile)",
             "request": "launch",
             "type": "dart",
-            "flutterMode": "release",
-            "program": "lib/main_anime.dart",
-            "toolArgs": ["--flavor", "anime", "--dart-define=FLAVOR=anime"]
-        },
-        {
-            "name": "PixelCalm (pixelcalm)",
-            "request": "launch",
-            "type": "dart",
+            "flutterMode": "profile",
             "program": "lib/main_pixelcalm.dart",
             "toolArgs": ["--flavor", "pixelcalm", "--dart-define=FLAVOR=pixelcalm"]
-        },
-        {
-            "name": "PixelCalm (pixelcalm, release)",
-            "request": "launch",
-            "type": "dart",
-            "flutterMode": "release",
-            "program": "lib/main_pixelcalm.dart",
-            "toolArgs": ["--flavor", "pixelcalm", "--dart-define=FLAVOR=pixelcalm"]
-        },
-        {
-            "name": "Gem Art (diamond)",
-            "request": "launch",
-            "type": "dart",
-            "program": "lib/main_diamond.dart",
-            "toolArgs": ["--flavor", "diamond", "--dart-define=FLAVOR=diamond"]
         },
         {
             "name": "Gem Art (diamond, profile)",
@@ -100,12 +49,84 @@
             "toolArgs": ["--flavor", "diamond", "--dart-define=FLAVOR=diamond"]
         },
         {
-            "name": "Gem Art (diamond, release)",
+            "name": "Bible Pixels (bible, profile)",
             "request": "launch",
             "type": "dart",
-            "flutterMode": "release",
-            "program": "lib/main_diamond.dart",
-            "toolArgs": ["--flavor", "diamond", "--dart-define=FLAVOR=diamond"]
+            "flutterMode": "profile",
+            "program": "lib/main_bible.dart",
+            "toolArgs": ["--flavor", "bible", "--dart-define=FLAVOR=bible"]
+        },
+        {
+            "name": "Suit Stitch (cross_stitch, profile)",
+            "request": "launch",
+            "type": "dart",
+            "flutterMode": "profile",
+            "program": "lib/main_cross_stitch.dart",
+            "toolArgs": ["--flavor", "crossStitch", "--dart-define=FLAVOR=stitch"]
+        },
+        {
+            "name": "Bead Art (bead, profile)",
+            "request": "launch",
+            "type": "dart",
+            "flutterMode": "profile",
+            "program": "lib/main_bead.dart",
+            "toolArgs": ["--flavor", "bead", "--dart-define=FLAVOR=bead"]
+        },
+        {
+            "name": "Brick Art (brick, profile)",
+            "request": "launch",
+            "type": "dart",
+            "flutterMode": "profile",
+            "program": "lib/main_brick.dart",
+            "toolArgs": ["--flavor", "brick", "--dart-define=FLAVOR=brick"]
+        },
+        {
+            "name": "Knit Art (knit, profile)",
+            "request": "launch",
+            "type": "dart",
+            "flutterMode": "profile",
+            "program": "lib/main_knit.dart",
+            "toolArgs": ["--flavor", "knit", "--dart-define=FLAVOR=knit"]
+        },
+        {
+            "name": "Mosaic Art (mosaic, profile)",
+            "request": "launch",
+            "type": "dart",
+            "flutterMode": "profile",
+            "program": "lib/main_mosaic.dart",
+            "toolArgs": ["--flavor", "mosaic", "--dart-define=FLAVOR=mosaic"]
+        },
+        {
+            "name": "Glow Art (glow, profile)",
+            "request": "launch",
+            "type": "dart",
+            "flutterMode": "profile",
+            "program": "lib/main_glow.dart",
+            "toolArgs": ["--flavor", "glow", "--dart-define=FLAVOR=glow"]
+        },
+        {
+            "name": "Sticker Art (sticker, profile)",
+            "request": "launch",
+            "type": "dart",
+            "flutterMode": "profile",
+            "program": "lib/main_sticker.dart",
+            "toolArgs": ["--flavor", "sticker", "--dart-define=FLAVOR=sticker"]
+        },
+        {
+            "name": "Quilt Art (quilt, profile)",
+            "request": "launch",
+            "type": "dart",
+            "flutterMode": "profile",
+            "program": "lib/main_quilt.dart",
+            "toolArgs": ["--flavor", "quilt", "--dart-define=FLAVOR=quilt"]
+        },
+        {
+            "name": "Voxel Art (voxel, profile)",
+            "request": "launch",
+            "type": "dart",
+            "flutterMode": "profile",
+            "program": "lib/main_voxel.dart",
+            "toolArgs": ["--flavor", "voxel", "--dart-define=FLAVOR=voxel"]
         }
     ]
 }

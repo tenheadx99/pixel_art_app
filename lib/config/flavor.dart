@@ -2,11 +2,36 @@ import 'package:flutter/material.dart';
 
 /// Build flavors of the app. Selected at build time via
 /// `--dart-define=FLAVOR=<name>` (defaults to [AppFlavor.original]).
-enum AppFlavor { original, devotional, anime, pixelcalm, diamond }
+enum AppFlavor {
+  original,
+  devotional,
+  anime,
+  pixelcalm,
+  diamond,
+  bible,
+  stitch,
+  bead,
+  brick,
+  knit,
+  mosaic,
+  glow,
+  sticker,
+  quilt,
+  voxel,
+}
 
 /// How filled cells are painted. [flat] is the classic color-by-number square;
-/// [gem] renders a faceted "drill" for the diamond-painting flavor.
-enum CellRenderStyle { flat, gem }
+/// [gem] renders a faceted "drill" for the diamond-painting flavor;
+/// [crossStitch] renders an X-shaped thread stitch on fabric for the cross-stitch flavor;
+/// [bead] renders a 3D cylindrical fuse bead (Perler/Hama style) with a center peg hole;
+/// [brick] renders a 3D building brick with a raised circular top stud;
+/// [knit] renders an interlocking V-stitch woolen yarn loop;
+/// [mosaic] renders a glazed ceramic tile with beveled edges and mortar grout;
+/// [glow] renders a luminous neon cylindrical peg on a dark lite-brite pegboard with radial bloom;
+/// [sticker] renders a glossy vinyl die-cut sticker tile with a crisp white border rim and peel shadow;
+/// [quilt] renders a textured patchwork fabric swatch with fine running stitch seams;
+/// [voxel] renders an extruded 3D isometric block with directional lighting and depth.
+enum CellRenderStyle { flat, gem, crossStitch, bead, brick, knit, mosaic, glow, sticker, quilt, voxel }
 
 /// Resolved once from the compile-time environment.
 const String _flavorName = String.fromEnvironment(
@@ -14,7 +39,15 @@ const String _flavorName = String.fromEnvironment(
   defaultValue: 'original',
 );
 
+AppFlavor? _overrideFlavorForTesting;
+
+@visibleForTesting
+void setFlavorForTesting(AppFlavor? flavor) {
+  _overrideFlavorForTesting = flavor;
+}
+
 AppFlavor get currentFlavor {
+  if (_overrideFlavorForTesting != null) return _overrideFlavorForTesting!;
   switch (_flavorName) {
     case 'devotional':
       return AppFlavor.devotional;
@@ -24,6 +57,26 @@ AppFlavor get currentFlavor {
       return AppFlavor.pixelcalm;
     case 'diamond':
       return AppFlavor.diamond;
+    case 'bible':
+      return AppFlavor.bible;
+    case 'stitch':
+      return AppFlavor.stitch;
+    case 'bead':
+      return AppFlavor.bead;
+    case 'brick':
+      return AppFlavor.brick;
+    case 'knit':
+      return AppFlavor.knit;
+    case 'mosaic':
+      return AppFlavor.mosaic;
+    case 'glow':
+      return AppFlavor.glow;
+    case 'sticker':
+      return AppFlavor.sticker;
+    case 'quilt':
+      return AppFlavor.quilt;
+    case 'voxel':
+      return AppFlavor.voxel;
     case 'original':
     default:
       return AppFlavor.original;
@@ -36,8 +89,22 @@ AppFlavor get currentFlavor {
 /// entry in [_configs] + one manifest + one Android product flavor.
 class FlavorConfig {
   final String appName;
+  final String packageName;
   final String splashTitle;
   final String splashTagline;
+
+  static const String appLinksDomain = 'om108-5c015.web.app';
+
+  String get storeUrl =>
+      'https://play.google.com/store/apps/details?id=$packageName';
+
+  /// Generates the verified HTTPS App Link for a specific artwork.
+  String artworkShareUrl(String artworkId) =>
+      'https://$appLinksDomain/art?id=$artworkId&flavor=${currentFlavor.name}';
+
+  /// Generates the verified HTTPS App Link for the app.
+  String get appShareUrl =>
+      'https://$appLinksDomain/art?flavor=${currentFlavor.name}';
 
   final String appIconPath;
 
@@ -75,6 +142,7 @@ class FlavorConfig {
 
   const FlavorConfig({
     required this.appName,
+    this.packageName = 'com.tenhead.pixelyart',
     required this.splashTitle,
     required this.splashTagline,
     required this.appIconPath,
@@ -95,6 +163,7 @@ class FlavorConfig {
   static const Map<AppFlavor, FlavorConfig> _configs = {
     AppFlavor.original: FlavorConfig(
       appName: 'Pixely',
+      packageName: 'com.tenhead.pixelyart',
       splashTitle: 'Pixel Art',
       splashTagline: 'Color by Number',
       appIconPath: 'assets/icons/app_icon.png',
@@ -103,21 +172,24 @@ class FlavorConfig {
       accent: Color(0xFF00F0FF), // Cyber Cyan
       brandGradient: [Color(0xFF8A2BE2), Color(0xFFFF007F)],
       manifestPath: 'assets/pixel_art/manifest.json',
-      adsEnabled: true,
+      
     ),
     AppFlavor.devotional: FlavorConfig(
-      appName: 'Divine Pixels',
-      splashTitle: 'Divine Pixels',
-      splashTagline: 'Color the Divine',
+      appName: 'Bhakti Rang: Color by Number',
+      packageName: 'com.tenhead.divinepixels',
+      splashTitle: 'Bhakti Rang',
+      splashTagline: 'Color by Number',
       appIconPath: 'assets/icons/devotional.png',
       primary: Color(0xFFFF6D00), // Saffron
       secondary: Color(0xFFFFC107), // Temple Gold
       accent: Color(0xFF8E0000), // Deep Maroon
       brandGradient: [Color(0xFFFF6D00), Color(0xFF8E0000)],
       manifestPath: 'assets/pixel_art_devotional/manifest.json',
+      
     ),
     AppFlavor.anime: FlavorConfig(
       appName: 'Anime Pixels',
+      packageName: 'com.tenhead.animepixels',
       splashTitle: 'Anime Pixels',
       splashTagline: 'Color Your Heroes',
       appIconPath: 'assets/icons/anime.png',
@@ -126,9 +198,11 @@ class FlavorConfig {
       accent: Color(0xFFB14EFF), // Electric Violet
       brandGradient: [Color(0xFFFF4FA3), Color(0xFFB14EFF)],
       manifestPath: 'assets/pixel_art_anime/manifest.json',
+      
     ),
     AppFlavor.pixelcalm: FlavorConfig(
       appName: 'PixelCalm',
+      packageName: 'com.tenhead.pixelcalm',
       splashTitle: 'PixelCalm',
       splashTagline: 'Relax. Color. Breathe.',
       appIconPath: 'assets/icons/pixelcalm.png',
@@ -137,14 +211,24 @@ class FlavorConfig {
       accent: Color(0xFF5F8A8B), // Dusty Teal
       brandGradient: [Color(0xFF7C9070), Color(0xFF5F8A8B)],
       manifestPath: 'assets/pixel_art_pixelcalm/manifest.json',
-      // Stress-relief audience whose store listing promises no ad
-      // interruptions: rewarded-only (user-initiated) — no banner, no
-      // interstitial/app-open.
-      fullScreenAdsEnabled: false,
-      bannerAdsEnabled: false,
+     
+    ),
+    AppFlavor.bible: FlavorConfig(
+      appName: 'Daily Bible',
+      packageName: 'com.tenhead.bible',
+      splashTitle: 'Daily Bible',
+      splashTagline: 'Color by Number',
+      appIconPath: 'assets/icons/bible.png',
+      primary: Color(0xFF1A3FA8), // Royal Blue (stained glass)
+      secondary: Color(0xFFE8B923), // Gold
+      accent: Color(0xFF7B4FBF), // Violet
+      brandGradient: [Color(0xFF1A3FA8), Color(0xFF7B4FBF)],
+      manifestPath: 'assets/pixel_art_bible/manifest.json',
+      
     ),
     AppFlavor.diamond: FlavorConfig(
       appName: 'Gem Art',
+      packageName: 'com.tenhead.gemart',
       splashTitle: 'Gem Art',
       splashTagline: 'Sparkle by Number',
       appIconPath: 'assets/icons/diamond.png',
@@ -153,15 +237,160 @@ class FlavorConfig {
       accent: Color(0xFFF64F59), // Ruby
       brandGradient: [Color(0xFF12C2E9), Color(0xFFC471ED)],
       manifestPath: 'assets/pixel_art_diamond/manifest.json',
-      adsEnabled: true,
+    
       cellStyle: CellRenderStyle.gem,
       paletteLabel: 'Select a Drill',
       placeVerb: 'Place',
+    ),
+    AppFlavor.stitch: FlavorConfig(
+      appName: 'Cross Stitch',
+      packageName: 'com.tenhead.craftcolor',
+      splashTitle: 'Cross Stitch',
+      splashTagline: 'Stitch by Number',
+      appIconPath: 'assets/icons/cross_stitch.png',
+      primary: Color(0xFFC2185B), // Rose Crimson
+      secondary: Color(0xFFD4A574), // Warm Linen Gold
+      accent: Color(0xFF5D4037), // Thread Brown
+      brandGradient: [Color(0xFFC2185B), Color(0xFFD4A574)],
+      manifestPath: 'assets/pixel_art_stitch/manifest.json',
+      
+      cellStyle: CellRenderStyle.crossStitch,
+      paletteLabel: 'Select a Thread',
+      placeVerb: 'Stitch',
+    ),
+    AppFlavor.bead: FlavorConfig(
+      appName: 'Bead Art: Color by Number',
+      packageName: 'com.tenhead.beadart',
+      splashTitle: 'Bead Art',
+      splashTagline: 'Fuse Beads by Number',
+      appIconPath: 'assets/icons/bead.png',
+      primary: Color(0xFF00B4D8), // Vibrant Craft Cyan
+      secondary: Color(0xFFFF70A6), // Candy Pink
+      accent: Color(0xFFFFD166), // Marigold Yellow
+      brandGradient: [Color(0xFF00B4D8), Color(0xFFFF70A6)],
+      manifestPath: 'assets/pixel_art_bead/manifest.json',
+      
+      cellStyle: CellRenderStyle.bead,
+      paletteLabel: 'Select a Bead',
+      placeVerb: 'Place',
+    ),
+    AppFlavor.brick: FlavorConfig(
+      appName: 'Brick Art: Build by Number',
+      packageName: 'com.tenhead.brickart',
+      splashTitle: 'Brick Art',
+      splashTagline: 'Build by Number',
+      appIconPath: 'assets/icons/brick.png',
+      primary: Color(0xFFE53935), // Toy Brick Red
+      secondary: Color(0xFF1E88E5), // Brick Blue
+      accent: Color(0xFFFFD600), // Brick Yellow
+      brandGradient: [Color(0xFFE53935), Color(0xFFFFD600)],
+      manifestPath: 'assets/pixel_art_brick/manifest.json',
+      
+      cellStyle: CellRenderStyle.brick,
+      paletteLabel: 'Select a Brick',
+      placeVerb: 'Snap',
+    ),
+    AppFlavor.knit: FlavorConfig(
+      appName: 'Knit Art: Stitch by Number',
+      packageName: 'com.tenhead.knitart',
+      splashTitle: 'Knit Art',
+      splashTagline: 'Cozy Yarn by Number',
+      appIconPath: 'assets/icons/knit.png',
+      primary: Color(0xFFD81B60), // Warm Berry Rose
+      secondary: Color(0xFFF5EBE0), // Oatmeal Cream
+      accent: Color(0xFF8D99AE), // Sage Wool
+      brandGradient: [Color(0xFFD81B60), Color(0xFFF48FB1)],
+      manifestPath: 'assets/pixel_art_knit/manifest.json',
+      
+      cellStyle: CellRenderStyle.knit,
+      paletteLabel: 'Select a Yarn',
+      placeVerb: 'Knit',
+    ),
+    AppFlavor.mosaic: FlavorConfig(
+      appName: 'Mosaic Art: Tile by Number',
+      packageName: 'com.tenhead.mosaicart',
+      splashTitle: 'Mosaic Art',
+      splashTagline: 'Ceramic & Glass Tiles by Number',
+      appIconPath: 'assets/icons/mosaic.png',
+      primary: Color(0xFF0077B6), // Mediterranean Cobalt
+      secondary: Color(0xFFE07A5F), // Terracotta
+      accent: Color(0xFFF4A261), // Glazed Amber
+      brandGradient: [Color(0xFF0077B6), Color(0xFFE07A5F)],
+      manifestPath: 'assets/pixel_art_mosaic/manifest.json',
+    
+      cellStyle: CellRenderStyle.mosaic,
+      paletteLabel: 'Select a Tile',
+      placeVerb: 'Tile',
+    ),
+    AppFlavor.glow: FlavorConfig(
+      appName: 'Glow Art: Light by Number',
+      packageName: 'com.tenhead.glowart',
+      splashTitle: 'Glow Art',
+      splashTagline: 'Neon Lite Pegs by Number',
+      appIconPath: 'assets/icons/glow.png',
+      primary: Color(0xFF00F0FF), // Electric Neon Cyan
+      secondary: Color(0xFFFF007F), // Vibrant Neon Pink
+      accent: Color(0xFFFFE600), // Electric Neon Yellow
+      brandGradient: [Color(0xFF00F0FF), Color(0xFFFF007F)],
+      manifestPath: 'assets/pixel_art_glow/manifest.json',
+      
+      cellStyle: CellRenderStyle.glow,
+      paletteLabel: 'Select a Light',
+      placeVerb: 'Light',
+    ),
+    AppFlavor.sticker: FlavorConfig(
+      appName: 'Sticker Art: Stick by Number',
+      packageName: 'com.tenhead.stickerart',
+      splashTitle: 'Sticker Art',
+      splashTagline: 'Vinyl Stickers & Badges by Number',
+      appIconPath: 'assets/icons/sticker.png',
+      primary: Color(0xFFFF6B6B), // Pastel Coral
+      secondary: Color(0xFFFFD93D), // Sunshine Yellow
+      accent: Color(0xFF4D96FF), // Sky Blue
+      brandGradient: [Color(0xFFFF6B6B), Color(0xFFFFD93D)],
+      manifestPath: 'assets/pixel_art_sticker/manifest.json',
+      
+      cellStyle: CellRenderStyle.sticker,
+      paletteLabel: 'Select a Sticker',
+      placeVerb: 'Stick',
+    ),
+    AppFlavor.quilt: FlavorConfig(
+      appName: 'Quilt Art: Sew by Number',
+      packageName: 'com.tenhead.quiltart',
+      splashTitle: 'Quilt Art',
+      splashTagline: 'Patchwork Quilting by Number',
+      appIconPath: 'assets/icons/quilt.png',
+      primary: Color(0xFF2B4C7E), // Vintage Indigo
+      secondary: Color(0xFFC47A88), // Dusty Rose
+      accent: Color(0xFFDDA15E), // Mustard Gold
+      brandGradient: [Color(0xFF2B4C7E), Color(0xFFC47A88)],
+      manifestPath: 'assets/pixel_art_quilt/manifest.json',
+    
+      cellStyle: CellRenderStyle.quilt,
+      paletteLabel: 'Select a Fabric',
+      placeVerb: 'Sew',
+    ),
+    AppFlavor.voxel: FlavorConfig(
+      appName: 'Voxel Art: 3D Color by Number',
+      packageName: 'com.tenhead.voxelart',
+      splashTitle: 'Voxel Art',
+      splashTagline: '3D Isometric Blocks by Number',
+      appIconPath: 'assets/icons/voxel.png',
+      primary: Color(0xFF3F51B5), // Tech Indigo / Blue
+      secondary: Color(0xFF00BFA5), // Neon Mint
+      accent: Color(0xFFFFB300), // Amber Gold
+      brandGradient: [Color(0xFF3F51B5), Color(0xFF00BFA5)],
+      manifestPath: 'assets/pixel_art_voxel/manifest.json',
+    
+      cellStyle: CellRenderStyle.voxel,
+      paletteLabel: 'Select a Block',
+      placeVerb: 'Build',
     ),
   };
 
   static FlavorConfig of(AppFlavor flavor) => _configs[flavor]!;
 
+  /// Convenience accessor for the active flavor's config.
   /// Convenience accessor for the active flavor's config.
   static FlavorConfig get current => of(currentFlavor);
 

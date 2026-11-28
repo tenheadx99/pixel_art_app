@@ -1,13 +1,40 @@
 {
+  "firestore": {
+    "rules": "firestore.rules"
+  },
   "remoteconfig": {
     "template": "remoteconfig.json"
   },
   "hosting": {
     "public": "public",
+    "cleanUrls": true,
+    "trailingSlash": false,
     "ignore": [
       "firebase.json",
       "**/.*",
+      "!**/.well-known/**",
       "**/node_modules/**"
+    ],
+    "headers": [
+      {
+        "source": "/.well-known/assetlinks.json",
+        "headers": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ]
+      }
+    ],
+    "rewrites": [
+      {
+        "source": "/art",
+        "destination": "/art/index.html"
+      },
+      {
+        "source": "/art/**",
+        "destination": "/art/index.html"
+      }
     ]
   }
 }

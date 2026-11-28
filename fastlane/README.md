@@ -71,6 +71,14 @@ Deploy to production: build + upload bundle + update listing & screenshots
 
 Upload build to production only (skip metadata and screenshots)
 
+### android upload_only_all
+
+```sh
+[bundle exec] fastlane android upload_only_all
+```
+
+Upload all production flavor builds to Google Play production (skip metadata and screenshots)
+
 ### android deploy_all
 
 ```sh
@@ -109,7 +117,23 @@ Upload only store metadata and screenshots to Play Store (skip AAB build)
 [bundle exec] fastlane android deploy_flavor
 ```
 
-Deploy a specific flavor (devotional, anime, pixelcalm, diamond) to Google Play
+Deploy a specific flavor (devotional, anime, pixelcalm, diamond, bible, crossStitch) to Google Play
+
+### android upload_internal_sharing
+
+```sh
+[bundle exec] fastlane android upload_internal_sharing
+```
+
+Upload AAB to Google Play Internal App Sharing
+
+### android upload_internal_track
+
+```sh
+[bundle exec] fastlane android upload_internal_track
+```
+
+Upload AAB to Google Play Internal Testing track
 
 ----
 

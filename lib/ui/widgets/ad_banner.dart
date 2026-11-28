@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
 import '../../config/app_config.dart';
+import '../../data/services/ad_service.dart';
 import '../../data/services/remote_config_service.dart';
 
 /// Self-contained banner: owns its BannerAd instance (so multiple screens can
@@ -18,6 +19,44 @@ class _AdBannerState extends State<AdBanner> {
   bool _loaded = false;
   int _retries = 0;
   AnchoredAdaptiveBannerAdSize? _adSize;
+
+  @override
+  void initState() {
+    super.initState();
+    RemoteConfigService().addAdsListener(_onAdsConfigChanged);
+    AdService().addInitListener(_onAdsConfigChanged);
+  }
+
+  void _onAdsConfigChanged() {
+    if (!mounted) return;
+    final shouldShow = !AppConfig.disableAds &&
+        !AppConfig.disableBannerAds &&
+        AppConfig.showAds;
+
+    if (!shouldShow) {
+      if (_ad != null || _loaded) {
+        setState(() {
+          _ad?.dispose();
+          _ad = null;
+          _loaded = false;
+        });
+      }
+    } else {
+      final currentAdUnitId = RemoteConfigService().bannerAdUnitId;
+      if (_ad == null) {
+        if (_adSize == null) {
+          _loadAdaptiveAdSize();
+        } else {
+          _load();
+        }
+      } else if (_ad != null && _ad!.adUnitId != currentAdUnitId) {
+        _ad?.dispose();
+        _ad = null;
+        setState(() => _loaded = false);
+        _load();
+      }
+    }
+  }
 
   @override
   void didChangeDependencies() {
@@ -43,18 +82,27 @@ class _AdBannerState extends State<AdBanner> {
   }
 
   void _load() {
+    if (!AdService().isInitialized) return;
     final size = _adSize;
     if (size == null) return;
     final banner = BannerAd(
       adUnitId: RemoteConfigService().bannerAdUnitId,
       size: size,
-      request: const AdRequest(),
+      // Collapsible-bottom variant lifts banner eCPM where supported; plain
+      // banner request when the RC flag is off.
+      request: RemoteConfigService().bannerCollapsibleEnabled
+          ? const AdRequest(extras: {'collapsible': 'bottom'})
+          : const AdRequest(),
       listener: BannerAdListener(
         onAdLoaded: (_) {
           if (mounted) setState(() => _loaded = true);
         },
         onAdFailedToLoad: (ad, error) {
-          ad.dispose();
+          Future.microtask(() {
+            try {
+              ad.dispose();
+            } catch (_) {}
+          });
           _ad = null;
           if (_retries < 2) {
             _retries++;
@@ -71,7 +119,17 @@ class _AdBannerState extends State<AdBanner> {
 
   @override
   void dispose() {
-    _ad?.dispose();
+    RemoteConfigService().removeAdsListener(_onAdsConfigChanged);
+    AdService().removeInitListener(_onAdsConfigChanged);
+    final ad = _ad;
+    if (ad != null) {
+      _ad = null;
+      Future.microtask(() {
+        try {
+          ad.dispose();
+        } catch (_) {}
+      });
+    }
     super.dispose();
   }
 
@@ -83,7 +141,9 @@ class _AdBannerState extends State<AdBanner> {
     return SizedBox(
       width: size.width.toDouble(),
       height: size.height.toDouble(),
-      child: AdWidget(ad: ad),
+      child: RepaintBoundary(
+        child: AdWidget(ad: ad),
+      ),
     );
   }
 }

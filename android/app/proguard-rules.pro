@@ -22,5 +22,43 @@
 -keep class com.android.billingclient.api.** { *; }
 -keep class io.flutter.plugins.inapppurchase.** { *; }
 
-# Play Core (deferred components / split install referenced by Flutter)
+# Google Sign-In & Play Services Auth
+-keep class com.google.android.gms.auth.api.signin.** { *; }
+-keep class com.google.android.gms.common.** { *; }
+-dontwarn com.google.android.gms.auth.**
+
+# SQLite (sqflite)
+-keep class com.tekartik.sqflite.** { *; }
+-dontwarn com.tekartik.sqflite.**
+
+# Play Core (deferred components / split install referenced by Flutter & in_app_update)
+-keep class com.google.android.play.core.** { *; }
 -dontwarn com.google.android.play.core.**
+
+# AndroidX WorkManager & Room Database
+-keep class * extends androidx.room.RoomDatabase {
+    <init>();
+}
+-keep class androidx.work.impl.WorkDatabase { *; }
+-keep class androidx.work.impl.WorkDatabase_Impl {
+    <init>(...);
+}
+-keep class androidx.work.** { *; }
+-keep class androidx.work.impl.** { *; }
+-dontwarn androidx.work.**
+-keep class * extends androidx.work.Worker { *; }
+-keep class * extends androidx.work.ListenableWorker { *; }
+
+# AndroidX Startup
+-keep class androidx.startup.** { *; }
+-dontwarn androidx.startup.**
+
+# Flutter Local Notifications
+-keep class com.dexterous.flutterlocalnotifications.** { *; }
+-dontwarn com.dexterous.flutterlocalnotifications.**
+
+# App Links
+-keep class com.llfbandit.app_links.** { *; }
+-dontwarn com.llfbandit.app_links.**
+
+

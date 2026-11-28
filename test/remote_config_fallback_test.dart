@@ -41,5 +41,19 @@ void main() {
         'diamond_show_ads',
       );
     });
+
+    test('resolves correct keys for bible flavor', () {
+      expect(
+        FlavorConfig.getFlavorKey(AppFlavor.bible, 'show_ads'),
+        'bible_show_ads',
+      );
+    });
+
+    test('resolves correct keys for stitch flavor', () {
+      expect(
+        FlavorConfig.getFlavorKey(AppFlavor.stitch, 'show_ads'),
+        'stitch_show_ads',
+      );
+    });
   });
 }
