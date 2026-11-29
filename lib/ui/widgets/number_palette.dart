@@ -71,7 +71,8 @@ class _NumberPaletteState extends State<NumberPalette> {
         _scrollController.position.maxScrollExtent,
       );
     } else {
-      const itemExtent = 52.0; // chip width (44 selected / 40 unselected) + margins
+      const itemExtent =
+          52.0; // chip width (44 selected / 40 unselected) + margins
       target = (index * itemExtent - (viewport - itemExtent) / 2).clamp(
         0.0,
         _scrollController.position.maxScrollExtent,
@@ -126,7 +127,10 @@ class _NumberPaletteState extends State<NumberPalette> {
       final fillPercent = provider.fillPercentForNumber(number);
       final isCompleted = fillPercent >= 1.0;
 
-      final chipSize = isSelected ? 44.0 : 40.0;
+      final isGrid = widget.gridColumns > 0;
+      final chipSize = isGrid
+          ? (isSelected ? 48.0 : 44.0)
+          : (isSelected ? 44.0 : 40.0);
 
       Widget chip = Container(
         width: chipSize,
@@ -150,10 +154,8 @@ class _NumberPaletteState extends State<NumberPalette> {
                   tween: Tween(begin: 0.2, end: 1.0),
                   duration: const Duration(milliseconds: 320),
                   curve: Curves.elasticOut,
-                  builder: (context, scale, child) => Transform.scale(
-                    scale: scale,
-                    child: child,
-                  ),
+                  builder: (context, scale, child) =>
+                      Transform.scale(scale: scale, child: child),
                   child: Icon(
                     Icons.check_rounded,
                     color: _textColorForBg(color),
@@ -183,10 +185,7 @@ class _NumberPaletteState extends State<NumberPalette> {
               ? const Color(0xFFE0E0E0)
               : Colors.white.withAlpha(40),
         ),
-        child: Padding(
-          padding: const EdgeInsets.all(4.0),
-          child: chip,
-        ),
+        child: Padding(padding: const EdgeInsets.all(4.0), child: chip),
       );
 
       if (_celebrating.containsKey(number)) {
@@ -201,10 +200,7 @@ class _NumberPaletteState extends State<NumberPalette> {
                 size: Size(chipSize, chipSize),
                 painter: _ChipBurstPainter(progress: t, baseColor: color),
               ),
-              Transform.scale(
-                scale: _celebrationScale(t),
-                child: child,
-              ),
+              Transform.scale(scale: _celebrationScale(t), child: child),
             ],
           ),
           child: chip,
@@ -264,7 +260,9 @@ class _NumberPaletteState extends State<NumberPalette> {
   }
 
   Color _textColorForBg(Color bg) {
-    return bg.computeLuminance() > 0.45 ? const Color(0xFF1E1E24) : Colors.white;
+    return bg.computeLuminance() > 0.45
+        ? const Color(0xFF1E1E24)
+        : Colors.white;
   }
 }
 
@@ -349,8 +347,9 @@ class _ChipBurstPainter extends CustomPainter {
         center.dx + cos(angle) * dist,
         center.dy + sin(angle) * dist,
       );
-      dotPaint.color = (i % 2 == 0 ? const Color(0xFFFFE082) : const Color(0xFFFFD700))
-          .withValues(alpha: alpha);
+      dotPaint.color =
+          (i % 2 == 0 ? const Color(0xFFFFE082) : const Color(0xFFFFD700))
+              .withValues(alpha: alpha);
       canvas.drawCircle(dotCenter, dotRadius, dotPaint);
     }
   }

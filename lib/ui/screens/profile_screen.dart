@@ -381,9 +381,15 @@ class _ProfileScreenState extends State<ProfileScreen>
       ),
       body: Stack(
         children: [
-          ListView(
-            physics: const BouncingScrollPhysics(),
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 40),
+          Builder(
+            builder: (context) {
+              final hPad = Responsive.centeredListHorizontalPadding(
+                context,
+                maxWidth: 760,
+              );
+              return ListView(
+                physics: const BouncingScrollPhysics(),
+                padding: EdgeInsets.fromLTRB(hPad, 8, hPad, 40),
             children: [
               // Hero Level Passport Card with User Avatar & Name
               StaggeredEntrance(
@@ -909,6 +915,8 @@ class _ProfileScreenState extends State<ProfileScreen>
                 ),
               ),
             ],
+          );
+            },
           ),
 
           // Fullscreen celebratory confetti overlay

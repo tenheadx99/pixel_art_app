@@ -49,6 +49,15 @@ class Responsive {
   static int bannerAdWidth(double screenWidth) =>
       screenWidth.truncate().clamp(320, 728);
 
+  static double centeredListHorizontalPadding(
+    BuildContext context, {
+    double maxWidth = maxContentWidth,
+    double minPadding = 16.0,
+  }) {
+    final width = MediaQuery.sizeOf(context).width;
+    return ((width - maxWidth) / 2).clamp(minPadding, double.infinity);
+  }
+
   /// Constrains modal bottom sheets on tablets/foldables instead of stretching
   /// edge-to-edge across wide viewports.
   static Widget constrainSheet(Widget child, {double maxWidth = maxSheetWidth}) {

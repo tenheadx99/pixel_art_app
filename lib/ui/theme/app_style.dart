@@ -132,6 +132,12 @@ class AppStyle {
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
       ),
+      dialogTheme: const DialogThemeData(
+        constraints: BoxConstraints(maxWidth: 460),
+      ),
+      bottomSheetTheme: const BottomSheetThemeData(
+        constraints: BoxConstraints(maxWidth: 560),
+      ),
     );
   }
 
@@ -163,6 +169,12 @@ class AppStyle {
           backgroundColor: brandSeed,
           foregroundColor: Colors.white,
         ),
+      ),
+      dialogTheme: const DialogThemeData(
+        constraints: BoxConstraints(maxWidth: 460),
+      ),
+      bottomSheetTheme: const BottomSheetThemeData(
+        constraints: BoxConstraints(maxWidth: 560),
       ),
     );
   }

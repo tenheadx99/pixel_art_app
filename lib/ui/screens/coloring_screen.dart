@@ -30,6 +30,7 @@ import '../../data/services/screenshot_service.dart';
 import '../../data/services/timelapse_service.dart';
 import '../../data/services/sound_service.dart';
 import '../../ui/theme/app_style.dart';
+import '../responsive.dart';
 import '../../ui/widgets/ad_banner.dart';
 import '../../ui/widgets/pixel_grid.dart';
 import '../../ui/widgets/number_palette.dart';
@@ -109,6 +110,7 @@ class _ColoringScreenState extends State<ColoringScreen>
   int _lastXpAward = 0;
   // Prevents replay tick race conditions while actively scrubbing.
   bool _isSeeking = false;
+  bool _sidePanelOnLeft = false;
   bool get _isReplaying =>
       _replayController.isAnimating || _replayActions.isNotEmpty;
   // True once the player has watched an ad to double this completion's reward,
@@ -130,7 +132,9 @@ class _ColoringScreenState extends State<ColoringScreen>
   final ValueNotifier<bool> _canvasPanNotifier = ValueNotifier<bool>(false);
   final ValueNotifier<({Offset position, int row, int col})?> _loupeNotifier =
       ValueNotifier(null);
-  final ValueNotifier<Offset> _tiltNotifier = ValueNotifier<Offset>(Offset.zero);
+  final ValueNotifier<Offset> _tiltNotifier = ValueNotifier<Offset>(
+    Offset.zero,
+  );
   final DateTime _sessionStart = DateTime.now();
   int? _lastSelectedNumber;
   Timer? _autoMoveTimer;
@@ -220,13 +224,12 @@ class _ColoringScreenState extends State<ColoringScreen>
       }
     });
     // Drives the per-cell grow-in repaint; repeats only while cells animate.
-    _growTicker = AnimationController(
-      vsync: this,
-      duration: const Duration(seconds: 1),
-    )..addListener(() {
-        _growController.handleTick(DateTime.now().millisecondsSinceEpoch);
-        if (_growController.isEmpty) _growTicker.stop();
-      });
+    _growTicker =
+        AnimationController(vsync: this, duration: const Duration(seconds: 1))
+          ..addListener(() {
+            _growController.handleTick(DateTime.now().millisecondsSinceEpoch);
+            if (_growController.isEmpty) _growTicker.stop();
+          });
     _growController.onRingRevealed = (ringIndex, cells, totalRings) {
       if (!mounted) return;
       final isBomb = _growController.activeWaveType == WaveFillType.bomb;
@@ -234,18 +237,30 @@ class _ColoringScreenState extends State<ColoringScreen>
       // 1. Sparkle flourishes on newly revealed ring cells
       if (_settings?.fillEffectsEnabled ?? true) {
         final sampleColor = cells.isNotEmpty
-            ? (_coloringProvider?.cellFillColor(cells.first.$1, cells.first.$2) ?? AppStyle.primary)
+            ? (_coloringProvider?.cellFillColor(
+                    cells.first.$1,
+                    cells.first.$2,
+                  ) ??
+                  AppStyle.primary)
             : AppStyle.primary;
-        _fxKey.currentState?.spawnRingSparkles(cells, sampleColor, maxSparkles: isBomb ? 2 : 3);
+        _fxKey.currentState?.spawnRingSparkles(
+          cells,
+          sampleColor,
+          maxSparkles: isBomb ? 2 : 3,
+        );
       }
 
       // 2. Ascending melodic chime as the wave expands
       if (_settings?.soundsEnabled ?? true) {
-        final shouldPlaySound = totalRings <= 6 || ringIndex % 2 == 0 || ringIndex == totalRings - 1;
+        final shouldPlaySound =
+            totalRings <= 6 ||
+            ringIndex % 2 == 0 ||
+            ringIndex == totalRings - 1;
         if (shouldPlaySound) {
           final ratio = totalRings > 1 ? (ringIndex / (totalRings - 1)) : 0.0;
           final chimeRate = (isBomb ? 0.82 : 0.94) + ratio * 0.48;
-          final soundService = _soundService ?? (mounted ? context.read<SoundService>() : null);
+          final soundService =
+              _soundService ?? (mounted ? context.read<SoundService>() : null);
           soundService?.playComboChime(rate: chimeRate);
         }
       }
@@ -433,9 +448,7 @@ class _ColoringScreenState extends State<ColoringScreen>
         // Escalating chime + buzz: each tier one step higher/stronger.
         final tier = AppConstants.comboThresholds.indexOf(threshold);
         if (_settings?.soundsEnabled ?? true) {
-          context
-              .read<SoundService>()
-              .playComboChime(rate: 1.0 + tier * 0.12);
+          context.read<SoundService>().playComboChime(rate: 1.0 + tier * 0.12);
         }
         if (_settings?.hapticsEnabled ?? true) {
           provider.comboHaptic(tier);
@@ -512,18 +525,24 @@ class _ColoringScreenState extends State<ColoringScreen>
     if (!_growTicker.isAnimating) _growTicker.repeat();
 
     if (_settings?.fillEffectsEnabled ?? true) {
-      final color = _coloringProvider?.cellFillColor(centerRow, centerCol) ??
+      final color =
+          _coloringProvider?.cellFillColor(centerRow, centerCol) ??
           (isBomb ? const Color(0xFFFF5252) : AppStyle.primary);
       if (isBomb) {
         _fxKey.currentState?.spawnBombExplosion(centerRow, centerCol, color);
         _bombShakeController.forward(from: 0.0);
       } else {
-        _fxKey.currentState?.spawnRingSparkles(rings.first, color, maxSparkles: 4);
+        _fxKey.currentState?.spawnRingSparkles(
+          rings.first,
+          color,
+          maxSparkles: 4,
+        );
       }
     }
 
     if (_settings?.soundsEnabled ?? true) {
-      final soundService = _soundService ?? (mounted ? context.read<SoundService>() : null);
+      final soundService =
+          _soundService ?? (mounted ? context.read<SoundService>() : null);
       if (isBomb) {
         soundService?.playComboChime(rate: 0.76);
       } else {
@@ -538,7 +557,8 @@ class _ColoringScreenState extends State<ColoringScreen>
     final provider = _coloringProvider;
     if (provider == null || !mounted) return;
 
-    final settings = _settings ?? (mounted ? context.read<AppSettingsProvider>() : null);
+    final settings =
+        _settings ?? (mounted ? context.read<AppSettingsProvider>() : null);
     if (settings == null) return;
 
     final unlocked = provider.lastUnlockedAchievement;
@@ -569,7 +589,9 @@ class _ColoringScreenState extends State<ColoringScreen>
 
       void startCelebration() {
         if (!mounted) return;
-        final gallery = _galleryProvider ?? (mounted ? context.read<GalleryProvider>() : null);
+        final gallery =
+            _galleryProvider ??
+            (mounted ? context.read<GalleryProvider>() : null);
         if (gallery == null) return;
         if (!gallery.isCompleted(widget.art.id)) {
           gallery.markCompleted(widget.art.id);
@@ -607,7 +629,9 @@ class _ColoringScreenState extends State<ColoringScreen>
         try {
           final uid = AuthService().uid;
           if (uid != null) {
-            final storage = _storageService ?? (mounted ? context.read<LocalStorageService>() : null);
+            final storage =
+                _storageService ??
+                (mounted ? context.read<LocalStorageService>() : null);
             if (storage != null) {
               CloudSyncService().syncUserData(
                 userId: uid,
@@ -638,10 +662,17 @@ class _ColoringScreenState extends State<ColoringScreen>
   /// non-blocking feedback (a brief snackbar, plus a coin burst for diamonds) —
   /// no modal dialog, so coloring is never interrupted. 100% is celebrated by
   /// the completion HUD.
-  void _checkMilestones(ColoringProvider provider, AppSettingsProvider settings) {
+  void _checkMilestones(
+    ColoringProvider provider,
+    AppSettingsProvider settings,
+  ) {
     if (provider.claimMilestone(30)) {
       provider.addBombs(AppConstants.milestone30Bomb);
-      AnalyticsService().logMilestoneClaimed(artId: widget.art.id, percent: 30, title: widget.art.name);
+      AnalyticsService().logMilestoneClaimed(
+        artId: widget.art.id,
+        percent: 30,
+        title: widget.art.name,
+      );
       // Same visual payoff class as the 65% milestone — a burst at the last
       // painted cell — so the first milestone doesn't feel like a mere toast.
       _fxKey.currentState?.spawnBurst(
@@ -649,13 +680,21 @@ class _ColoringScreenState extends State<ColoringScreen>
         _lastFillCol,
         const Color(0xFFFF9D2E),
       );
-      _showInfoSnack('Milestone reached · +${AppConstants.milestone30Bomb} Bomb');
+      _showInfoSnack(
+        'Milestone reached · +${AppConstants.milestone30Bomb} Bomb',
+      );
     }
     if (provider.claimMilestone(65)) {
       settings.addDiamonds(AppConstants.milestone65Diamonds);
-      AnalyticsService().logMilestoneClaimed(artId: widget.art.id, percent: 65, title: widget.art.name);
+      AnalyticsService().logMilestoneClaimed(
+        artId: widget.art.id,
+        percent: 65,
+        title: widget.art.name,
+      );
       _coinBurstToChip();
-      _showInfoSnack('Milestone reached · +${AppConstants.milestone65Diamonds} 💎');
+      _showInfoSnack(
+        'Milestone reached · +${AppConstants.milestone65Diamonds} 💎',
+      );
     }
   }
 
@@ -667,7 +706,9 @@ class _ColoringScreenState extends State<ColoringScreen>
 
   /// Surfaces the otherwise-hidden long-press color preview, once ever.
   void _maybeShowLongPressTip() {
-    final storage = _storageService ?? (mounted ? context.read<LocalStorageService>() : null);
+    final storage =
+        _storageService ??
+        (mounted ? context.read<LocalStorageService>() : null);
     if (storage == null) return;
     const key = 'tip_longpress_shown';
     if (storage.getBool(key)) return;
@@ -727,7 +768,12 @@ class _ColoringScreenState extends State<ColoringScreen>
   }
 
   double _sidePanelWidth(BuildContext context) {
-    return MediaQuery.sizeOf(context).width >= 1100 ? 320.0 : 264.0;
+    final screenWidth = MediaQuery.sizeOf(context).width;
+    final hinge = Responsive.hingeBounds(context);
+    if (hinge != null && hinge.height > hinge.width) {
+      return (screenWidth - hinge.right).clamp(240.0, 460.0);
+    }
+    return screenWidth >= 1100 ? 320.0 : 264.0;
   }
 
   void _adjustCellSize({bool notify = true}) {
@@ -737,12 +783,10 @@ class _ColoringScreenState extends State<ColoringScreen>
     final availableWidth = useSidePanel
         ? screenSize.width - _sidePanelWidth(context) - 24
         : screenSize.width - 20;
-    // Top bar (~75) + compact bottom (~165) in portrait; only top bar in
-    // landscape side-panel mode.
-    final availableHeight = screenSize.height -
-        pad.top -
-        pad.bottom -
-        (useSidePanel ? 96 : 175);
+    // Top bar (~75) + compact bottom (~165) in portrait; single-row top header
+    // bar (~56) above canvas in landscape side-panel mode.
+    final availableHeight =
+        screenSize.height - pad.top - pad.bottom - (useSidePanel ? 76 : 175);
     if (availableWidth <= 0 ||
         availableHeight <= 0 ||
         widget.art.gridWidth <= 0 ||
@@ -914,79 +958,27 @@ class _ColoringScreenState extends State<ColoringScreen>
           _finishReplay();
         }
       },
-      child: Scaffold(
-        body: Container(
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-              colors: isDark
-                  ? [const Color(0xFF14141F), const Color(0xFF0F0F16)]
-                  : [const Color(0xFFF9F9FB), const Color(0xFFECEFF1)],
-              begin: Alignment.topCenter,
-              end: Alignment.bottomCenter,
+      child: AnnotatedRegion<SystemUiOverlayStyle>(
+        value: isDark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark,
+        child: Scaffold(
+          body: Container(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                colors: isDark
+                    ? [const Color(0xFF14141F), const Color(0xFF0F0F16)]
+                    : [const Color(0xFFF9F9FB), const Color(0xFFECEFF1)],
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+              ),
             ),
-          ),
-          child: Builder(
-            builder: (context) {
-              final canvasStack = Stack(
-                children: [
-              _buildGrid(provider, settings),
-
-              // Breathing highlight on the next fillable cell — its own tiny
-              // layer so the animation never repaints the grid.
-              ListenableBuilder(
-                listenable: provider,
-                builder: (context, _) {
-                  final show = provider.currentArt?.id == widget.art.id &&
-                      !provider.isComplete &&
-                      !provider.isEraseMode &&
-                      !_isReplaying;
-                  return Positioned.fill(
-                    child: NextCellPulse(
-                      transformController: _transformController,
-                      cellSize: _cellSize,
-                      viewerSize: _viewerSize,
-                      gridWidth: widget.art.gridWidth,
-                      gridHeight: widget.art.gridHeight,
-                      cell: show ? provider.nextFillable : null,
-                    ),
-                  );
-                },
-              ),
-
-              // Joyful fill effects, layered directly above the grid and
-              // glued to cells via the shared transform.
-              if (settings.fillEffectsEnabled)
-                Positioned.fill(
-                  child: FillEffectsOverlay(
-                    key: _fxKey,
-                    transformController: _transformController,
-                    cellSize: _cellSize,
-                    viewerSize: _viewerSize,
-                    gridWidth: widget.art.gridWidth,
-                    gridHeight: widget.art.gridHeight,
-                    tiltNotifier: _tiltNotifier,
-                    particleStyle: settings.particleStyle,
-                  ),
-                ),
-
-              // Glowing chromatic edge vignette active during Zen Overdrive mode
-              Positioned.fill(
-                child: ZenOverdriveVignette(
-                  active: _isInOverdrive,
-                ),
-              ),
-
-              // 1. Top Bar (Overlay)
-              Positioned(
-                top: statusBarHeight + 6,
-                left: 12,
-                right: 12,
-                child: ListenableBuilder(
+            child: Builder(
+              builder: (context) {
+                final topBarWidget = ListenableBuilder(
                   listenable: provider,
                   builder: (context, _) {
                     final isComplete =
                         provider.currentArt?.id == widget.art.id &&
-                            provider.isComplete;
+                        provider.isComplete;
                     final now = DateTime.now().millisecondsSinceEpoch;
                     if (provider.isStroking &&
                         _cachedTopBar != null &&
@@ -1008,155 +1000,242 @@ class _ColoringScreenState extends State<ColoringScreen>
                       ),
                     );
                   },
-                ),
-              ),
+                );
 
-              // 2. Mini Preview in Top Left (directly below back button)
-              Positioned(
-                top: statusBarHeight + 74,
-                left: 12,
-                child: ListenableBuilder(
-                  listenable: provider,
-                  builder: (context, _) {
-                    if (provider.currentArt?.id != widget.art.id || _isReplaying) {
-                      return const SizedBox.shrink();
-                    }
-                    return AnimatedOpacity(
-                      duration: const Duration(milliseconds: 200),
-                      opacity: provider.isStroking ? 0.18 : 1.0,
-                      child: IgnorePointer(
-                        ignoring: provider.isStroking,
-                        child: _buildMiniMap(provider, isDark),
+                final canvasStack = Stack(
+                  children: [
+                    _buildGrid(provider, settings),
+
+                    // Breathing highlight on the next fillable cell — its own tiny
+                    // layer so the animation never repaints the grid.
+                    ListenableBuilder(
+                      listenable: provider,
+                      builder: (context, _) {
+                        final show =
+                            provider.currentArt?.id == widget.art.id &&
+                            !provider.isComplete &&
+                            !provider.isEraseMode &&
+                            !_isReplaying;
+                        return Positioned.fill(
+                          child: NextCellPulse(
+                            transformController: _transformController,
+                            cellSize: _cellSize,
+                            viewerSize: _viewerSize,
+                            gridWidth: widget.art.gridWidth,
+                            gridHeight: widget.art.gridHeight,
+                            cell: show ? provider.nextFillable : null,
+                          ),
+                        );
+                      },
+                    ),
+
+                    // Joyful fill effects, layered directly above the grid and
+                    // glued to cells via the shared transform.
+                    if (settings.fillEffectsEnabled)
+                      Positioned.fill(
+                        child: FillEffectsOverlay(
+                          key: _fxKey,
+                          transformController: _transformController,
+                          cellSize: _cellSize,
+                          viewerSize: _viewerSize,
+                          gridWidth: widget.art.gridWidth,
+                          gridHeight: widget.art.gridHeight,
+                          tiltNotifier: _tiltNotifier,
+                          particleStyle: settings.particleStyle,
+                        ),
                       ),
-                    );
-                  },
-                ),
-              ),
 
-              // 3. Floating HUD Combo Meter Badge
-              Positioned(
-                top: statusBarHeight + 74,
-                right: 12,
-                child: ListenableBuilder(
+                    // Glowing chromatic edge vignette active during Zen Overdrive mode
+                    Positioned.fill(
+                      child: ZenOverdriveVignette(active: _isInOverdrive),
+                    ),
+
+                    // 1. Top Bar (Overlay in portrait/compact mode only; sits above
+                    // the canvas in side-panel mode so it never overlaps the art).
+                    if (!useSidePanel)
+                      Positioned(
+                        top: statusBarHeight + 6,
+                        left: 12,
+                        right: 12,
+                        child: topBarWidget,
+                      ),
+
+                    // 2. Mini Preview in Top Left (portrait/compact mode; lives inside
+                    // the side panel on wide landscape screens).
+                    if (!useSidePanel)
+                      Positioned(
+                        top: statusBarHeight + 74,
+                        left: 12,
+                        child: ListenableBuilder(
+                          listenable: provider,
+                          builder: (context, _) {
+                            if (provider.currentArt?.id != widget.art.id ||
+                                _isReplaying) {
+                              return const SizedBox.shrink();
+                            }
+                            return AnimatedOpacity(
+                              duration: const Duration(milliseconds: 200),
+                              opacity: provider.isStroking ? 0.18 : 1.0,
+                              child: IgnorePointer(
+                                ignoring: provider.isStroking,
+                                child: _buildMiniMap(provider, isDark),
+                              ),
+                            );
+                          },
+                        ),
+                      ),
+
+                    // 3. Floating HUD Combo Meter Badge
+                    Positioned(
+                      top: useSidePanel ? 12 : statusBarHeight + 74,
+                      right: 12,
+                      child: ListenableBuilder(
+                        listenable: provider,
+                        builder: (context, _) {
+                          if (provider.currentArt?.id != widget.art.id ||
+                              _isReplaying) {
+                            return const SizedBox.shrink();
+                          }
+                          return ComboMeterBadge(
+                            combo: provider.consecutiveFills,
+                            isOverdrive: _isInOverdrive,
+                          );
+                        },
+                      ),
+                    ),
+
+                    ListenableBuilder(
+                      listenable: provider,
+                      builder: (context, _) {
+                        if (_isReplaying) return const SizedBox.shrink();
+                        return _buildModePill(provider);
+                      },
+                    ),
+
+                    // 3. Floating Magnifier Loupe above touch point while painting
+                    ValueListenableBuilder<
+                      ({Offset position, int row, int col})?
+                    >(
+                      valueListenable: _loupeNotifier,
+                      builder: (context, loupeData, _) {
+                        if (loupeData == null ||
+                            !settings.magnifierEnabled ||
+                            _isReplaying ||
+                            provider.isComplete) {
+                          return const SizedBox.shrink();
+                        }
+                        return MagnifierLoupe(
+                          art: widget.art,
+                          filledGrid: provider.filledGrid,
+                          filledColors: provider.filledColors,
+                          selectedNumber: provider.selectedNumber,
+                          touchPosition: loupeData.position,
+                          targetRow: loupeData.row,
+                          targetCol: loupeData.col,
+                          isDark: isDark,
+                          primaryColor: flavor.primary,
+                        );
+                      },
+                    ),
+
+                    ConfettiOverlay(
+                      animation: _confettiController,
+                      seed: widget.art.id.hashCode,
+                    ),
+
+                    // 4. Bottom Section: the toolbar/palette/banner while there's
+                    // still something to color. Once complete it gives way to the
+                    // completion HUD (and a reopen button when that's dismissed).
+                    ListenableBuilder(
+                      listenable: provider,
+                      builder: (context, _) {
+                        // The provider is app-scoped and loadArt runs post-frame, so
+                        // the first frame still carries the PREVIOUS artwork's
+                        // state. Never let stale completion trigger confetti or the
+                        // completion UI for this art.
+                        final isComplete =
+                            provider.currentArt?.id == widget.art.id &&
+                            provider.isComplete;
+                        if (_replayController.isAnimating ||
+                            _replayActions.isNotEmpty) {
+                          return _buildReplayControls();
+                        }
+                        if (!isComplete) {
+                          if (useSidePanel) {
+                            return const SizedBox.shrink();
+                          }
+                          final now = DateTime.now().millisecondsSinceEpoch;
+                          if (provider.isStroking &&
+                              _cachedBottomSection != null &&
+                              now - _lastBottomSectionBuildMs < 250) {
+                            return _cachedBottomSection!;
+                          }
+                          _lastBottomSectionBuildMs = now;
+                          _cachedBottomSection = Positioned(
+                            bottom: 0,
+                            left: 0,
+                            right: 0,
+                            child: _buildBottomSection(
+                              context,
+                              provider,
+                              settings,
+                            ),
+                          );
+                          return _cachedBottomSection!;
+                        }
+                        if (_confettiController.isAnimating) {
+                          return const SizedBox.shrink();
+                        }
+                        return _hudDismissed
+                            ? _buildReopenOptionsButton()
+                            : _buildCompletionHud(provider);
+                      },
+                    ),
+                  ],
+                );
+
+                if (!useSidePanel) return canvasStack;
+
+                final mainPane = Expanded(
+                  child: Column(
+                    children: [
+                      SafeArea(
+                        bottom: false,
+                        left: !_sidePanelOnLeft,
+                        right: _sidePanelOnLeft,
+                        child: Padding(
+                          padding: const EdgeInsets.fromLTRB(12, 4, 12, 2),
+                          child: topBarWidget,
+                        ),
+                      ),
+                      Expanded(child: canvasStack),
+                    ],
+                  ),
+                );
+
+                final sidePanel = ListenableBuilder(
                   listenable: provider,
                   builder: (context, _) {
-                    if (provider.currentArt?.id != widget.art.id || _isReplaying) {
+                    final isComplete =
+                        provider.currentArt?.id == widget.art.id &&
+                        provider.isComplete;
+                    if (isComplete ||
+                        _isReplaying ||
+                        _replayController.isAnimating ||
+                        _replayActions.isNotEmpty) {
                       return const SizedBox.shrink();
                     }
-                    return ComboMeterBadge(
-                      combo: provider.consecutiveFills,
-                      isOverdrive: _isInOverdrive,
-                    );
+                    return _buildSidePanel(context, provider, settings);
                   },
-                ),
-              ),
+                );
 
-              ListenableBuilder(
-                listenable: provider,
-                builder: (context, _) {
-                  if (_isReplaying) return const SizedBox.shrink();
-                  return _buildModePill(provider);
-                },
-              ),
-
-              // 3. Floating Magnifier Loupe above touch point while painting
-              ValueListenableBuilder<({Offset position, int row, int col})?>(
-                valueListenable: _loupeNotifier,
-                builder: (context, loupeData, _) {
-                  if (loupeData == null ||
-                      !settings.magnifierEnabled ||
-                      _isReplaying ||
-                      provider.isComplete) {
-                    return const SizedBox.shrink();
-                  }
-                  return MagnifierLoupe(
-                    art: widget.art,
-                    filledGrid: provider.filledGrid,
-                    filledColors: provider.filledColors,
-                    selectedNumber: provider.selectedNumber,
-                    touchPosition: loupeData.position,
-                    targetRow: loupeData.row,
-                    targetCol: loupeData.col,
-                    isDark: isDark,
-                    primaryColor: flavor.primary,
-                  );
-                },
-              ),
-
-              ConfettiOverlay(
-                animation: _confettiController,
-                seed: widget.art.id.hashCode,
-              ),
-
-              // 4. Bottom Section: the toolbar/palette/banner while there's
-              // still something to color. Once complete it gives way to the
-              // completion HUD (and a reopen button when that's dismissed).
-              ListenableBuilder(
-                listenable: provider,
-                builder: (context, _) {
-                  // The provider is app-scoped and loadArt runs post-frame, so
-                  // the first frame still carries the PREVIOUS artwork's
-                  // state. Never let stale completion trigger confetti or the
-                  // completion UI for this art.
-                  final isComplete =
-                      provider.currentArt?.id == widget.art.id &&
-                          provider.isComplete;
-                  if (_replayController.isAnimating || _replayActions.isNotEmpty) {
-                    return _buildReplayControls();
-                  }
-                  if (!isComplete) {
-                    if (useSidePanel) {
-                      return const SizedBox.shrink();
-                    }
-                    final now = DateTime.now().millisecondsSinceEpoch;
-                    if (provider.isStroking &&
-                        _cachedBottomSection != null &&
-                        now - _lastBottomSectionBuildMs < 250) {
-                      return _cachedBottomSection!;
-                    }
-                    _lastBottomSectionBuildMs = now;
-                    _cachedBottomSection = Positioned(
-                      bottom: 0,
-                      left: 0,
-                      right: 0,
-                      child: _buildBottomSection(context, provider, settings),
-                    );
-                    return _cachedBottomSection!;
-                  }
-                  if (_confettiController.isAnimating) {
-                    return const SizedBox.shrink();
-                  }
-                  return _hudDismissed
-                      ? _buildReopenOptionsButton()
-                      : _buildCompletionHud(provider);
-                },
-              ),
-            ],
-          );
-
-              if (!useSidePanel) return canvasStack;
-
-              return Row(
-                children: [
-                  Expanded(child: canvasStack),
-                  ListenableBuilder(
-                    listenable: provider,
-                    builder: (context, _) {
-                      final isComplete =
-                          provider.currentArt?.id == widget.art.id &&
-                              provider.isComplete;
-                      if (isComplete ||
-                          _isReplaying ||
-                          _replayController.isAnimating ||
-                          _replayActions.isNotEmpty) {
-                        return const SizedBox.shrink();
-                      }
-                      return _buildSidePanel(context, provider, settings);
-                    },
-                  ),
-                ],
-              );
-            },
+                return Row(
+                  children: _sidePanelOnLeft
+                      ? [sidePanel, mainPane]
+                      : [mainPane, sidePanel],
+                );
+              },
+            ),
           ),
         ),
       ),
@@ -1218,8 +1297,9 @@ class _ColoringScreenState extends State<ColoringScreen>
                       widget.art,
                     );
                     return CustomPaint(
-                      painter:
-                          _MiniMapViewportPainter(viewportRect: viewportRect),
+                      painter: _MiniMapViewportPainter(
+                        viewportRect: viewportRect,
+                      ),
                     );
                   },
                 ),
@@ -1234,8 +1314,10 @@ class _ColoringScreenState extends State<ColoringScreen>
   /// Offers a rewarded ad that doubles this completion's diamond payout (adds
   /// the base award a second time). Fires once per finish.
   void _watchAdToDouble(int baseAward) {
-    final adService = _adService ?? (mounted ? context.read<AdService>() : null);
-    final settings = _settings ?? (mounted ? context.read<AppSettingsProvider>() : null);
+    final adService =
+        _adService ?? (mounted ? context.read<AdService>() : null);
+    final settings =
+        _settings ?? (mounted ? context.read<AppSettingsProvider>() : null);
     if (adService == null || settings == null) return;
     void grant() {
       settings.addDiamonds(baseAward);
@@ -1250,7 +1332,9 @@ class _ColoringScreenState extends State<ColoringScreen>
       try {
         final uid = AuthService().uid;
         if (uid != null) {
-          final storage = _storageService ?? (mounted ? context.read<LocalStorageService>() : null);
+          final storage =
+              _storageService ??
+              (mounted ? context.read<LocalStorageService>() : null);
           if (storage != null) {
             CloudSyncService().syncUserData(
               userId: uid,
@@ -1277,7 +1361,8 @@ class _ColoringScreenState extends State<ColoringScreen>
   /// Clear feedback that a destructive/special mode is active — the toolbar
   /// label alone is easy to miss.
   Widget _buildModePill(ColoringProvider provider) {
-    final active = provider.isEraseMode ||
+    final active =
+        provider.isEraseMode ||
         provider.isMagicWandMode ||
         provider.isBombMode ||
         provider.brushSize > 1;
@@ -1320,8 +1405,10 @@ class _ColoringScreenState extends State<ColoringScreen>
               ? const SizedBox.shrink(key: ValueKey('pill-off'))
               : Container(
                   key: ValueKey(text),
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 6,
+                  ),
                   decoration: BoxDecoration(
                     color: color,
                     borderRadius: BorderRadius.circular(20),
@@ -1355,7 +1442,8 @@ class _ColoringScreenState extends State<ColoringScreen>
   /// part that's the next unfinished sibling tile; when none remain, pop back
   /// to the part picker so it can play the merge reveal.
   void _openNextArt() {
-    final gallery = _galleryProvider ?? (mounted ? context.read<GalleryProvider>() : null);
+    final gallery =
+        _galleryProvider ?? (mounted ? context.read<GalleryProvider>() : null);
     if (gallery == null) return;
     if (_isPart) {
       final parentId = SplitArt.parentIdOf(widget.art.id);
@@ -1388,7 +1476,8 @@ class _ColoringScreenState extends State<ColoringScreen>
       Navigator.pop(context);
       return;
     }
-    final settings = _settings ?? (mounted ? context.read<AppSettingsProvider>() : null);
+    final settings =
+        _settings ?? (mounted ? context.read<AppSettingsProvider>() : null);
     if (settings == null) return;
     final candidates = gallery.catalog
         .where(
@@ -1473,20 +1562,29 @@ class _ColoringScreenState extends State<ColoringScreen>
             child: Center(
               child: SingleChildScrollView(
                 child: ScaleTransition(
-                  scale: Tween<double>(begin: 0.9, end: 1.0)
-                      .animate(_hudStage(0.1, 0.5, Curves.easeOutBack)),
+                  scale: Tween<double>(
+                    begin: 0.9,
+                    end: 1.0,
+                  ).animate(_hudStage(0.1, 0.5, Curves.easeOutBack)),
                   child: Stack(
                     clipBehavior: Clip.none,
                     children: [
                       Container(
-                        margin: const EdgeInsets.symmetric(horizontal: 28),
+                        constraints: const BoxConstraints(maxWidth: 460),
+                        margin: const EdgeInsets.symmetric(
+                          horizontal: 28,
+                          vertical: 16,
+                        ),
                         padding: const EdgeInsets.fromLTRB(24, 28, 24, 24),
                         decoration: BoxDecoration(
                           gradient: LinearGradient(
                             begin: Alignment.topLeft,
                             end: Alignment.bottomRight,
                             colors: isDark
-                                ? [const Color(0xFF2A2440), const Color(0xFF1B1830)]
+                                ? [
+                                    const Color(0xFF2A2440),
+                                    const Color(0xFF1B1830),
+                                  ]
                                 : [Colors.white, const Color(0xFFF3F0FF)],
                           ),
                           borderRadius: BorderRadius.circular(28),
@@ -1507,7 +1605,9 @@ class _ColoringScreenState extends State<ColoringScreen>
                           children: [
                             ScaleTransition(
                               scale: Tween<double>(begin: 0.3, end: 1.0)
-                                  .animate(_hudStage(0.3, 0.85, Curves.elasticOut)),
+                                  .animate(
+                                    _hudStage(0.3, 0.85, Curves.elasticOut),
+                                  ),
                               child: Container(
                                 width: 68,
                                 height: 68,
@@ -1516,11 +1616,16 @@ class _ColoringScreenState extends State<ColoringScreen>
                                   gradient: const LinearGradient(
                                     begin: Alignment.topLeft,
                                     end: Alignment.bottomRight,
-                                    colors: [Color(0xFFFFD24C), Color(0xFFFF9D2E)],
+                                    colors: [
+                                      Color(0xFFFFD24C),
+                                      Color(0xFFFF9D2E),
+                                    ],
                                   ),
                                   boxShadow: [
                                     BoxShadow(
-                                      color: const Color(0xFFFF9D2E).withAlpha(140),
+                                      color: const Color(
+                                        0xFFFF9D2E,
+                                      ).withAlpha(140),
                                       blurRadius: 22,
                                       offset: const Offset(0, 6),
                                     ),
@@ -1562,7 +1667,9 @@ class _ColoringScreenState extends State<ColoringScreen>
                                   vertical: 6,
                                 ),
                                 decoration: BoxDecoration(
-                                  color: AppStyle.primary.withAlpha(isDark ? 45 : 22),
+                                  color: AppStyle.primary.withAlpha(
+                                    isDark ? 45 : 22,
+                                  ),
                                   borderRadius: BorderRadius.circular(14),
                                 ),
                                 child: Row(
@@ -1587,7 +1694,9 @@ class _ColoringScreenState extends State<ColoringScreen>
                               ),
                             ),
                             // Consolidated Reward & Level Card (diamonds awarded, XP earned, or level up)
-                            if (_lastDiamondAward > 0 || _lastXpAward > 0 || _lastLevelUp != null) ...[
+                            if (_lastDiamondAward > 0 ||
+                                _lastXpAward > 0 ||
+                                _lastLevelUp != null) ...[
                               const SizedBox(height: 12),
                               _hudReveal(
                                 1,
@@ -1602,17 +1711,27 @@ class _ColoringScreenState extends State<ColoringScreen>
                                       begin: Alignment.topLeft,
                                       end: Alignment.bottomRight,
                                       colors: isDark
-                                          ? [const Color(0xFF2E2242), const Color(0xFF1E172C)]
-                                          : [const Color(0xFFFFFDF5), const Color(0xFFFFF6DF)],
+                                          ? [
+                                              const Color(0xFF2E2242),
+                                              const Color(0xFF1E172C),
+                                            ]
+                                          : [
+                                              const Color(0xFFFFFDF5),
+                                              const Color(0xFFFFF6DF),
+                                            ],
                                     ),
                                     borderRadius: BorderRadius.circular(18),
                                     border: Border.all(
-                                      color: const Color(0xFFFFB300).withAlpha(isDark ? 100 : 150),
+                                      color: const Color(
+                                        0xFFFFB300,
+                                      ).withAlpha(isDark ? 100 : 150),
                                       width: 1.2,
                                     ),
                                     boxShadow: [
                                       BoxShadow(
-                                        color: const Color(0xFFFF9D2E).withAlpha(isDark ? 40 : 50),
+                                        color: const Color(
+                                          0xFFFF9D2E,
+                                        ).withAlpha(isDark ? 40 : 50),
                                         blurRadius: 14,
                                         offset: const Offset(0, 4),
                                       ),
@@ -1623,15 +1742,25 @@ class _ColoringScreenState extends State<ColoringScreen>
                                     children: [
                                       if (_lastLevelUp != null) ...[
                                         Container(
-                                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal: 10,
+                                            vertical: 4,
+                                          ),
                                           decoration: BoxDecoration(
                                             gradient: const LinearGradient(
-                                              colors: [Color(0xFFB14CFF), Color(0xFF7A2BE2)],
+                                              colors: [
+                                                Color(0xFFB14CFF),
+                                                Color(0xFF7A2BE2),
+                                              ],
                                             ),
-                                            borderRadius: BorderRadius.circular(12),
+                                            borderRadius: BorderRadius.circular(
+                                              12,
+                                            ),
                                             boxShadow: [
                                               BoxShadow(
-                                                color: const Color(0xFF7A2BE2).withAlpha(80),
+                                                color: const Color(
+                                                  0xFF7A2BE2,
+                                                ).withAlpha(80),
                                                 blurRadius: 8,
                                                 offset: const Offset(0, 2),
                                               ),
@@ -1655,7 +1784,9 @@ class _ColoringScreenState extends State<ColoringScreen>
                                                   letterSpacing: 0.5,
                                                 ),
                                               ),
-                                              if (_lastLevelUp!.diamondsAwarded > 0) ...[
+                                              if (_lastLevelUp!
+                                                      .diamondsAwarded >
+                                                  0) ...[
                                                 const SizedBox(width: 6),
                                                 Text(
                                                   '+${_lastLevelUp!.diamondsAwarded} 💎',
@@ -1672,7 +1803,8 @@ class _ColoringScreenState extends State<ColoringScreen>
                                         const SizedBox(height: 10),
                                       ],
                                       Row(
-                                        mainAxisAlignment: MainAxisAlignment.center,
+                                        mainAxisAlignment:
+                                            MainAxisAlignment.center,
                                         children: [
                                           if (_lastDiamondAward > 0)
                                             Flexible(
@@ -1680,13 +1812,24 @@ class _ColoringScreenState extends State<ColoringScreen>
                                                 mainAxisSize: MainAxisSize.min,
                                                 children: [
                                                   Container(
-                                                    padding: const EdgeInsets.all(7),
-                                                    decoration: const BoxDecoration(
-                                                      shape: BoxShape.circle,
-                                                      gradient: LinearGradient(
-                                                        colors: [Color(0xFFFFD24C), Color(0xFFFF9D2E)],
-                                                      ),
-                                                    ),
+                                                    padding:
+                                                        const EdgeInsets.all(7),
+                                                    decoration:
+                                                        const BoxDecoration(
+                                                          shape:
+                                                              BoxShape.circle,
+                                                          gradient:
+                                                              LinearGradient(
+                                                                colors: [
+                                                                  Color(
+                                                                    0xFFFFD24C,
+                                                                  ),
+                                                                  Color(
+                                                                    0xFFFF9D2E,
+                                                                  ),
+                                                                ],
+                                                              ),
+                                                        ),
                                                     child: const Icon(
                                                       Icons.diamond_rounded,
                                                       color: Colors.white,
@@ -1695,18 +1838,26 @@ class _ColoringScreenState extends State<ColoringScreen>
                                                   ),
                                                   const SizedBox(width: 8),
                                                   Column(
-                                                    crossAxisAlignment: CrossAxisAlignment.start,
-                                                    mainAxisSize: MainAxisSize.min,
+                                                    crossAxisAlignment:
+                                                        CrossAxisAlignment
+                                                            .start,
+                                                    mainAxisSize:
+                                                        MainAxisSize.min,
                                                     children: [
                                                       Text(
                                                         'DIAMONDS',
                                                         style: TextStyle(
                                                           fontSize: 9.5,
-                                                          fontWeight: FontWeight.w800,
+                                                          fontWeight:
+                                                              FontWeight.w800,
                                                           letterSpacing: 0.8,
                                                           color: isDark
-                                                              ? const Color(0xFFFFD24C)
-                                                              : const Color(0xFFB76E00),
+                                                              ? const Color(
+                                                                  0xFFFFD24C,
+                                                                )
+                                                              : const Color(
+                                                                  0xFFB76E00,
+                                                                ),
                                                         ),
                                                       ),
                                                       RollingCount(
@@ -1714,10 +1865,13 @@ class _ColoringScreenState extends State<ColoringScreen>
                                                         prefix: '+',
                                                         style: TextStyle(
                                                           fontSize: 18,
-                                                          fontWeight: FontWeight.w900,
+                                                          fontWeight:
+                                                              FontWeight.w900,
                                                           color: isDark
                                                               ? Colors.white
-                                                              : const Color(0xFF4A2C00),
+                                                              : const Color(
+                                                                  0xFF4A2C00,
+                                                                ),
                                                         ),
                                                       ),
                                                     ],
@@ -1725,12 +1879,18 @@ class _ColoringScreenState extends State<ColoringScreen>
                                                 ],
                                               ),
                                             ),
-                                          if (_lastDiamondAward > 0 && _lastXpAward > 0)
+                                          if (_lastDiamondAward > 0 &&
+                                              _lastXpAward > 0)
                                             Container(
                                               height: 32,
                                               width: 1.2,
-                                              margin: const EdgeInsets.symmetric(horizontal: 14),
-                                              color: isDark ? Colors.white24 : Colors.black12,
+                                              margin:
+                                                  const EdgeInsets.symmetric(
+                                                    horizontal: 14,
+                                                  ),
+                                              color: isDark
+                                                  ? Colors.white24
+                                                  : Colors.black12,
                                             ),
                                           if (_lastXpAward > 0)
                                             Flexible(
@@ -1738,13 +1898,24 @@ class _ColoringScreenState extends State<ColoringScreen>
                                                 mainAxisSize: MainAxisSize.min,
                                                 children: [
                                                   Container(
-                                                    padding: const EdgeInsets.all(7),
-                                                    decoration: const BoxDecoration(
-                                                      shape: BoxShape.circle,
-                                                      gradient: LinearGradient(
-                                                        colors: [Color(0xFF8C7CFF), Color(0xFF6C5CE7)],
-                                                      ),
-                                                    ),
+                                                    padding:
+                                                        const EdgeInsets.all(7),
+                                                    decoration:
+                                                        const BoxDecoration(
+                                                          shape:
+                                                              BoxShape.circle,
+                                                          gradient:
+                                                              LinearGradient(
+                                                                colors: [
+                                                                  Color(
+                                                                    0xFF8C7CFF,
+                                                                  ),
+                                                                  Color(
+                                                                    0xFF6C5CE7,
+                                                                  ),
+                                                                ],
+                                                              ),
+                                                        ),
                                                     child: const Icon(
                                                       Icons.bolt_rounded,
                                                       color: Colors.white,
@@ -1753,18 +1924,26 @@ class _ColoringScreenState extends State<ColoringScreen>
                                                   ),
                                                   const SizedBox(width: 8),
                                                   Column(
-                                                    crossAxisAlignment: CrossAxisAlignment.start,
-                                                    mainAxisSize: MainAxisSize.min,
+                                                    crossAxisAlignment:
+                                                        CrossAxisAlignment
+                                                            .start,
+                                                    mainAxisSize:
+                                                        MainAxisSize.min,
                                                     children: [
                                                       Text(
                                                         'EXPERIENCE',
                                                         style: TextStyle(
                                                           fontSize: 9.5,
-                                                          fontWeight: FontWeight.w800,
+                                                          fontWeight:
+                                                              FontWeight.w800,
                                                           letterSpacing: 0.8,
                                                           color: isDark
-                                                              ? const Color(0xFFA29BFE)
-                                                              : const Color(0xFF5A4BC7),
+                                                              ? const Color(
+                                                                  0xFFA29BFE,
+                                                                )
+                                                              : const Color(
+                                                                  0xFF5A4BC7,
+                                                                ),
                                                         ),
                                                       ),
                                                       RollingCount(
@@ -1773,10 +1952,13 @@ class _ColoringScreenState extends State<ColoringScreen>
                                                         suffix: ' XP',
                                                         style: TextStyle(
                                                           fontSize: 18,
-                                                          fontWeight: FontWeight.w900,
+                                                          fontWeight:
+                                                              FontWeight.w900,
                                                           color: isDark
                                                               ? Colors.white
-                                                              : const Color(0xFF2E2460),
+                                                              : const Color(
+                                                                  0xFF2E2460,
+                                                                ),
                                                         ),
                                                       ),
                                                     ],
@@ -1799,12 +1981,16 @@ class _ColoringScreenState extends State<ColoringScreen>
                                 2,
                                 !_rewardDoubled
                                     ? ScaleTransition(
-                                        scale: Tween<double>(begin: 0.98, end: 1.025).animate(
-                                          CurvedAnimation(
-                                            parent: _pulseController,
-                                            curve: Curves.easeInOut,
-                                          ),
-                                        ),
+                                        scale:
+                                            Tween<double>(
+                                              begin: 0.98,
+                                              end: 1.025,
+                                            ).animate(
+                                              CurvedAnimation(
+                                                parent: _pulseController,
+                                                curve: Curves.easeInOut,
+                                              ),
+                                            ),
                                         child: Container(
                                           width: double.infinity,
                                           decoration: BoxDecoration(
@@ -1817,10 +2003,14 @@ class _ColoringScreenState extends State<ColoringScreen>
                                                 Color(0xFFFF3D00),
                                               ],
                                             ),
-                                            borderRadius: BorderRadius.circular(18),
+                                            borderRadius: BorderRadius.circular(
+                                              18,
+                                            ),
                                             boxShadow: [
                                               BoxShadow(
-                                                color: const Color(0xFFFF7043).withAlpha(160),
+                                                color: const Color(
+                                                  0xFFFF7043,
+                                                ).withAlpha(160),
                                                 blurRadius: 18,
                                                 spreadRadius: 1,
                                                 offset: const Offset(0, 5),
@@ -1830,72 +2020,107 @@ class _ColoringScreenState extends State<ColoringScreen>
                                           child: Material(
                                             color: Colors.transparent,
                                             child: InkWell(
-                                              onTap: () => _watchAdToDouble(_lastDiamondAward),
-                                              borderRadius: BorderRadius.circular(18),
+                                              onTap: () => _watchAdToDouble(
+                                                _lastDiamondAward,
+                                              ),
+                                              borderRadius:
+                                                  BorderRadius.circular(18),
                                               splashColor: Colors.white24,
                                               child: Padding(
-                                                padding: const EdgeInsets.symmetric(
-                                                  horizontal: 14,
-                                                  vertical: 12,
-                                                ),
+                                                padding:
+                                                    const EdgeInsets.symmetric(
+                                                      horizontal: 14,
+                                                      vertical: 12,
+                                                    ),
                                                 child: Row(
                                                   children: [
                                                     Container(
-                                                      padding: const EdgeInsets.all(8),
+                                                      padding:
+                                                          const EdgeInsets.all(
+                                                            8,
+                                                          ),
                                                       decoration: BoxDecoration(
                                                         color: Colors.white,
                                                         shape: BoxShape.circle,
                                                         boxShadow: [
                                                           BoxShadow(
-                                                            color: Colors.black.withAlpha(40),
+                                                            color: Colors.black
+                                                                .withAlpha(40),
                                                             blurRadius: 6,
-                                                            offset: const Offset(0, 2),
+                                                            offset:
+                                                                const Offset(
+                                                                  0,
+                                                                  2,
+                                                                ),
                                                           ),
                                                         ],
                                                       ),
                                                       child: const Icon(
-                                                        Icons.play_arrow_rounded,
-                                                        color: Color(0xFFFF5722),
+                                                        Icons
+                                                            .play_arrow_rounded,
+                                                        color: Color(
+                                                          0xFFFF5722,
+                                                        ),
                                                         size: 22,
                                                       ),
                                                     ),
                                                     const SizedBox(width: 12),
                                                     Expanded(
                                                       child: Column(
-                                                        crossAxisAlignment: CrossAxisAlignment.start,
-                                                        mainAxisSize: MainAxisSize.min,
+                                                        crossAxisAlignment:
+                                                            CrossAxisAlignment
+                                                                .start,
+                                                        mainAxisSize:
+                                                            MainAxisSize.min,
                                                         children: [
                                                           const Text(
                                                             'CLAIM 2× DIAMONDS',
                                                             style: TextStyle(
                                                               fontSize: 14.5,
-                                                              fontWeight: FontWeight.w900,
-                                                              color: Colors.white,
-                                                              letterSpacing: 0.4,
+                                                              fontWeight:
+                                                                  FontWeight
+                                                                      .w900,
+                                                              color:
+                                                                  Colors.white,
+                                                              letterSpacing:
+                                                                  0.4,
                                                             ),
                                                           ),
-                                                          const SizedBox(height: 1),
+                                                          const SizedBox(
+                                                            height: 1,
+                                                          ),
                                                           Text(
                                                             'Watch short video → Double to +${_lastDiamondAward * 2} 💎',
-                                                            style: const TextStyle(
-                                                              fontSize: 11,
-                                                              fontWeight: FontWeight.w600,
-                                                              color: Color(0xFFFFF3E0),
-                                                            ),
+                                                            style:
+                                                                const TextStyle(
+                                                                  fontSize: 11,
+                                                                  fontWeight:
+                                                                      FontWeight
+                                                                          .w600,
+                                                                  color: Color(
+                                                                    0xFFFFF3E0,
+                                                                  ),
+                                                                ),
                                                           ),
                                                         ],
                                                       ),
                                                     ),
                                                     Container(
-                                                      padding: const EdgeInsets.symmetric(
-                                                        horizontal: 8,
-                                                        vertical: 4,
-                                                      ),
+                                                      padding:
+                                                          const EdgeInsets.symmetric(
+                                                            horizontal: 8,
+                                                            vertical: 4,
+                                                          ),
                                                       decoration: BoxDecoration(
-                                                        color: Colors.black.withAlpha(45),
-                                                        borderRadius: BorderRadius.circular(10),
+                                                        color: Colors.black
+                                                            .withAlpha(45),
+                                                        borderRadius:
+                                                            BorderRadius.circular(
+                                                              10,
+                                                            ),
                                                         border: Border.all(
-                                                          color: Colors.white.withAlpha(120),
+                                                          color: Colors.white
+                                                              .withAlpha(120),
                                                           width: 1,
                                                         ),
                                                       ),
@@ -1903,7 +2128,8 @@ class _ColoringScreenState extends State<ColoringScreen>
                                                         '2×',
                                                         style: TextStyle(
                                                           fontSize: 14,
-                                                          fontWeight: FontWeight.w900,
+                                                          fontWeight:
+                                                              FontWeight.w900,
                                                           color: Colors.white,
                                                         ),
                                                       ),
@@ -1922,15 +2148,22 @@ class _ColoringScreenState extends State<ColoringScreen>
                                           vertical: 10,
                                         ),
                                         decoration: BoxDecoration(
-                                          color: const Color(0xFF00B894).withAlpha(isDark ? 45 : 25),
-                                          borderRadius: BorderRadius.circular(14),
+                                          color: const Color(
+                                            0xFF00B894,
+                                          ).withAlpha(isDark ? 45 : 25),
+                                          borderRadius: BorderRadius.circular(
+                                            14,
+                                          ),
                                           border: Border.all(
-                                            color: const Color(0xFF00B894).withAlpha(140),
+                                            color: const Color(
+                                              0xFF00B894,
+                                            ).withAlpha(140),
                                             width: 1.2,
                                           ),
                                         ),
                                         child: Row(
-                                          mainAxisAlignment: MainAxisAlignment.center,
+                                          mainAxisAlignment:
+                                              MainAxisAlignment.center,
                                           children: [
                                             const Icon(
                                               Icons.check_circle_rounded,
@@ -1960,16 +2193,24 @@ class _ColoringScreenState extends State<ColoringScreen>
                                       width: double.infinity,
                                       child: ElevatedButton.icon(
                                         onPressed: _openNextArt,
-                                        icon: const Icon(Icons.skip_next_rounded, size: 22),
+                                        icon: const Icon(
+                                          Icons.skip_next_rounded,
+                                          size: 22,
+                                        ),
                                         label: const Text('Next Part'),
                                         style: ElevatedButton.styleFrom(
                                           backgroundColor: AppStyle.primary,
                                           foregroundColor: Colors.white,
                                           elevation: 3,
-                                          shadowColor: AppStyle.primary.withAlpha(120),
-                                          padding: const EdgeInsets.symmetric(vertical: 13),
+                                          shadowColor: AppStyle.primary
+                                              .withAlpha(120),
+                                          padding: const EdgeInsets.symmetric(
+                                            vertical: 13,
+                                          ),
                                           shape: RoundedRectangleBorder(
-                                            borderRadius: BorderRadius.circular(16),
+                                            borderRadius: BorderRadius.circular(
+                                              16,
+                                            ),
                                           ),
                                         ),
                                       ),
@@ -1994,7 +2235,8 @@ class _ColoringScreenState extends State<ColoringScreen>
                                     child: _HudAction(
                                       icon: Icons.palette_outlined,
                                       label: 'Palette',
-                                      onTap: () => _openPaletteThemesSheet(provider),
+                                      onTap: () =>
+                                          _openPaletteThemesSheet(provider),
                                     ),
                                   ),
                                   const SizedBox(width: 5),
@@ -2013,7 +2255,8 @@ class _ColoringScreenState extends State<ColoringScreen>
                                     child: _HudAction(
                                       icon: Icons.auto_awesome_rounded,
                                       label: 'Story',
-                                      onTap: () => _openStoryCardSheet(provider),
+                                      onTap: () =>
+                                          _openStoryCardSheet(provider),
                                     ),
                                   ),
                                   const SizedBox(width: 5),
@@ -2039,7 +2282,8 @@ class _ColoringScreenState extends State<ColoringScreen>
                             ),
                             // Pro / Plus Plan Upsell Link (for non-pro users)
                             if (!(_settings?.isProUser ?? false) &&
-                                RemoteConfigService().premiumArtworksEnabled) ...[
+                                RemoteConfigService()
+                                    .premiumArtworksEnabled) ...[
                               const SizedBox(height: 12),
                               _hudReveal(
                                 5,
@@ -2050,7 +2294,9 @@ class _ColoringScreenState extends State<ColoringScreen>
                                       Navigator.push(
                                         context,
                                         fadeThroughRoute(
-                                          const PaywallScreen(source: 'completion_dialog'),
+                                          const PaywallScreen(
+                                            source: 'completion_dialog',
+                                          ),
                                           name: 'paywall',
                                         ),
                                       );
@@ -2063,17 +2309,22 @@ class _ColoringScreenState extends State<ColoringScreen>
                                       ),
                                       decoration: BoxDecoration(
                                         color: isDark
-                                            ? const Color(0xFF33204E).withAlpha(120)
+                                            ? const Color(
+                                                0xFF33204E,
+                                              ).withAlpha(120)
                                             : const Color(0xFFF3E8FF),
                                         borderRadius: BorderRadius.circular(20),
                                         border: Border.all(
-                                          color: const Color(0xFF9C27B0).withAlpha(80),
+                                          color: const Color(
+                                            0xFF9C27B0,
+                                          ).withAlpha(80),
                                           width: 1,
                                         ),
                                       ),
                                       child: Row(
                                         mainAxisSize: MainAxisSize.min,
-                                        mainAxisAlignment: MainAxisAlignment.center,
+                                        mainAxisAlignment:
+                                            MainAxisAlignment.center,
                                         children: [
                                           const Icon(
                                             Icons.workspace_premium_rounded,
@@ -2148,16 +2399,22 @@ class _ColoringScreenState extends State<ColoringScreen>
       ),
     );
   }
+
   /// Rich "Up Next" recommendation card shown in the completion HUD. Uses the
   /// smart recommendation engine to pick the best next artwork based on
   /// category, difficulty, and in-progress state.
   Widget _buildUpNextCard(bool isDark) {
-    final gallery = _galleryProvider ?? (mounted ? context.read<GalleryProvider>() : null);
-    final settings = _settings ?? (mounted ? context.read<AppSettingsProvider>() : null);
+    final gallery =
+        _galleryProvider ?? (mounted ? context.read<GalleryProvider>() : null);
+    final settings =
+        _settings ?? (mounted ? context.read<AppSettingsProvider>() : null);
     if (gallery == null || settings == null) {
       return const SizedBox.shrink();
     }
-    final recommended = gallery.recommendNextArt(widget.art, settings.isProUser);
+    final recommended = gallery.recommendNextArt(
+      widget.art,
+      settings.isProUser,
+    );
     if (recommended == null) {
       // All artworks completed — show a congratulations fallback
       return Container(
@@ -2168,9 +2425,7 @@ class _ColoringScreenState extends State<ColoringScreen>
               ? const Color(0xFF2E2242).withAlpha(180)
               : const Color(0xFFF3F0FF),
           borderRadius: BorderRadius.circular(18),
-          border: Border.all(
-            color: AppStyle.primary.withAlpha(60),
-          ),
+          border: Border.all(color: AppStyle.primary.withAlpha(60)),
         ),
         child: Row(
           mainAxisAlignment: MainAxisAlignment.center,
@@ -2230,7 +2485,9 @@ class _ColoringScreenState extends State<ColoringScreen>
             Row(
               children: [
                 Icon(
-                  isResume ? Icons.play_circle_rounded : Icons.auto_awesome_rounded,
+                  isResume
+                      ? Icons.play_circle_rounded
+                      : Icons.auto_awesome_rounded,
                   color: AppStyle.primary,
                   size: 14,
                 ),
@@ -2263,7 +2520,9 @@ class _ColoringScreenState extends State<ColoringScreen>
                   decoration: BoxDecoration(
                     borderRadius: BorderRadius.circular(12),
                     border: Border.all(
-                      color: isDark ? Colors.white.withAlpha(20) : Colors.black.withAlpha(10),
+                      color: isDark
+                          ? Colors.white.withAlpha(20)
+                          : Colors.black.withAlpha(10),
                     ),
                     boxShadow: [
                       BoxShadow(
@@ -2342,7 +2601,9 @@ class _ColoringScreenState extends State<ColoringScreen>
                                   backgroundColor: isDark
                                       ? Colors.white.withAlpha(25)
                                       : Colors.black.withAlpha(15),
-                                  valueColor: AlwaysStoppedAnimation(AppStyle.primary),
+                                  valueColor: AlwaysStoppedAnimation(
+                                    AppStyle.primary,
+                                  ),
                                 ),
                               ),
                             ),
@@ -2381,7 +2642,8 @@ class _ColoringScreenState extends State<ColoringScreen>
         children: [
           FloatingActionButton.small(
             heroTag: 'fab_compare_${widget.art.id}',
-            onPressed: () => BeforeAfterSlider.showSheet(context, art: widget.art),
+            onPressed: () =>
+                BeforeAfterSlider.showSheet(context, art: widget.art),
             backgroundColor: isDark ? const Color(0xFF2C254A) : Colors.white,
             foregroundColor: const Color(0xFF6C5CE7),
             tooltip: 'Before & After',
@@ -2411,8 +2673,11 @@ class _ColoringScreenState extends State<ColoringScreen>
 
   void _maybeShowRatingOnCompletion() {
     if (_ratingPromptShownThisArtwork) return;
-    final storage = _storageService ?? (mounted ? context.read<LocalStorageService>() : null);
-    final gallery = _galleryProvider ?? (mounted ? context.read<GalleryProvider>() : null);
+    final storage =
+        _storageService ??
+        (mounted ? context.read<LocalStorageService>() : null);
+    final gallery =
+        _galleryProvider ?? (mounted ? context.read<GalleryProvider>() : null);
     if (storage == null || gallery == null) return;
     final completedCount = gallery.completedIds.contains(widget.art.id)
         ? gallery.completedIds.length
@@ -2424,15 +2689,10 @@ class _ColoringScreenState extends State<ColoringScreen>
       _ratingPromptShownThisArtwork = true;
       Future.delayed(const Duration(milliseconds: 600), () {
         if (!mounted) return;
-        showRatingDialog(
-          context,
-          storage: storage,
-        );
+        showRatingDialog(context, storage: storage);
       });
     }
   }
-
-
 
   /// One-line celebration summary, e.g. "248 cells · 8 colors · 12 min".
   String _completionStats(ColoringProvider provider) {
@@ -2467,42 +2727,72 @@ class _ColoringScreenState extends State<ColoringScreen>
   void _openPaletteThemesSheet(ColoringProvider provider) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final themes = [
-      ('original', 'Original', 'Default artist colors', [
-        const Color(0xFFFF5252),
-        const Color(0xFFFFD700),
-        const Color(0xFF4CAF50),
-        const Color(0xFF2196F3),
-      ]),
-      ('pastel', 'Pastel Dreams', 'Soft, dreamy pastel tones', [
-        const Color(0xFFFFB3BA),
-        const Color(0xFFFFDFBA),
-        const Color(0xFFBAFFC9),
-        const Color(0xFFBAE1FF),
-      ]),
-      ('cyberpunk', 'Cyberpunk Neon', 'Electric synthwave glow', [
-        const Color(0xFFFF007F),
-        const Color(0xFF00F0FF),
-        const Color(0xFFB000FF),
-        const Color(0xFFFFE600),
-      ]),
-      ('sepia', 'Vintage Sepia', 'Nostalgic warm monochromatic', [
-        const Color(0xFF3E2723),
-        const Color(0xFF8D6E63),
-        const Color(0xFFD7CCC8),
-        const Color(0xFFFFF8E1),
-      ]),
-      ('twilight', 'Moonlight Twilight', 'Deep midnight blues & cyan', [
-        const Color(0xFF0D1B2A),
-        const Color(0xFF1B263B),
-        const Color(0xFF415A77),
-        const Color(0xFF00E5FF),
-      ]),
-      ('monochrome', 'Retro 8-Bit', 'Classic Gameboy monochrome', [
-        const Color(0xFF1B1B1B),
-        const Color(0xFF5A5A5A),
-        const Color(0xFFA5A5A5),
-        const Color(0xFFEBEBEB),
-      ]),
+      (
+        'original',
+        'Original',
+        'Default artist colors',
+        [
+          const Color(0xFFFF5252),
+          const Color(0xFFFFD700),
+          const Color(0xFF4CAF50),
+          const Color(0xFF2196F3),
+        ],
+      ),
+      (
+        'pastel',
+        'Pastel Dreams',
+        'Soft, dreamy pastel tones',
+        [
+          const Color(0xFFFFB3BA),
+          const Color(0xFFFFDFBA),
+          const Color(0xFFBAFFC9),
+          const Color(0xFFBAE1FF),
+        ],
+      ),
+      (
+        'cyberpunk',
+        'Cyberpunk Neon',
+        'Electric synthwave glow',
+        [
+          const Color(0xFFFF007F),
+          const Color(0xFF00F0FF),
+          const Color(0xFFB000FF),
+          const Color(0xFFFFE600),
+        ],
+      ),
+      (
+        'sepia',
+        'Vintage Sepia',
+        'Nostalgic warm monochromatic',
+        [
+          const Color(0xFF3E2723),
+          const Color(0xFF8D6E63),
+          const Color(0xFFD7CCC8),
+          const Color(0xFFFFF8E1),
+        ],
+      ),
+      (
+        'twilight',
+        'Moonlight Twilight',
+        'Deep midnight blues & cyan',
+        [
+          const Color(0xFF0D1B2A),
+          const Color(0xFF1B263B),
+          const Color(0xFF415A77),
+          const Color(0xFF00E5FF),
+        ],
+      ),
+      (
+        'monochrome',
+        'Retro 8-Bit',
+        'Classic Gameboy monochrome',
+        [
+          const Color(0xFF1B1B1B),
+          const Color(0xFF5A5A5A),
+          const Color(0xFFA5A5A5),
+          const Color(0xFFEBEBEB),
+        ],
+      ),
     ];
 
     showModalBottomSheet(
@@ -2533,14 +2823,19 @@ class _ColoringScreenState extends State<ColoringScreen>
                   const SizedBox(height: 14),
                   Row(
                     children: [
-                      const Icon(Icons.palette_rounded, color: Color(0xFF6C5CE7)),
+                      const Icon(
+                        Icons.palette_rounded,
+                        color: Color(0xFF6C5CE7),
+                      ),
                       const SizedBox(width: 8),
                       Text(
                         'Artwork Palette Styles',
                         style: TextStyle(
                           fontSize: 18,
                           fontWeight: FontWeight.bold,
-                          color: isDark ? Colors.white : const Color(0xFF222222),
+                          color: isDark
+                              ? Colors.white
+                              : const Color(0xFF222222),
                         ),
                       ),
                     ],
@@ -2558,14 +2853,19 @@ class _ColoringScreenState extends State<ColoringScreen>
                     child: ListView.separated(
                       shrinkWrap: true,
                       itemCount: themes.length,
-                      separatorBuilder: (context, index) => const SizedBox(height: 8),
+                      separatorBuilder: (context, index) =>
+                          const SizedBox(height: 8),
                       itemBuilder: (ctx, index) {
                         final t = themes[index];
                         final isSelected = provider.activePaletteTheme == t.$1;
                         return Material(
                           color: isSelected
-                              ? (const Color(0xFF6C5CE7).withAlpha(isDark ? 50 : 25))
-                              : (isDark ? Colors.white.withAlpha(8) : Colors.black.withAlpha(5)),
+                              ? (const Color(
+                                  0xFF6C5CE7,
+                                ).withAlpha(isDark ? 50 : 25))
+                              : (isDark
+                                    ? Colors.white.withAlpha(8)
+                                    : Colors.black.withAlpha(5)),
                           borderRadius: BorderRadius.circular(16),
                           child: InkWell(
                             borderRadius: BorderRadius.circular(16),
@@ -2583,7 +2883,8 @@ class _ColoringScreenState extends State<ColoringScreen>
                                 children: [
                                   Expanded(
                                     child: Column(
-                                      crossAxisAlignment: CrossAxisAlignment.start,
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
                                       children: [
                                         Text(
                                           t.$2,
@@ -2594,7 +2895,9 @@ class _ColoringScreenState extends State<ColoringScreen>
                                                 : FontWeight.w600,
                                             color: isSelected
                                                 ? const Color(0xFF6C5CE7)
-                                                : (isDark ? Colors.white : Colors.black87),
+                                                : (isDark
+                                                      ? Colors.white
+                                                      : Colors.black87),
                                           ),
                                         ),
                                         const SizedBox(height: 2),
@@ -2602,7 +2905,9 @@ class _ColoringScreenState extends State<ColoringScreen>
                                           t.$3,
                                           style: TextStyle(
                                             fontSize: 11,
-                                            color: isDark ? Colors.white54 : Colors.black54,
+                                            color: isDark
+                                                ? Colors.white54
+                                                : Colors.black54,
                                           ),
                                         ),
                                       ],
@@ -2618,7 +2923,9 @@ class _ColoringScreenState extends State<ColoringScreen>
                                           color: swatch,
                                           shape: BoxShape.circle,
                                           border: Border.all(
-                                            color: isDark ? Colors.white24 : Colors.black12,
+                                            color: isDark
+                                                ? Colors.white24
+                                                : Colors.black12,
                                             width: 1,
                                           ),
                                         ),
@@ -2665,9 +2972,11 @@ class _ColoringScreenState extends State<ColoringScreen>
         flavor: currentFlavor.name,
       );
       final flavor = FlavorConfig.current;
-      await Share.shareXFiles([
-        XFile(file.path, mimeType: 'image/png'),
-      ], text: 'I just finished "${widget.art.name}" in ${flavor.appName}! 🎨\nPaint it here: ${flavor.artworkShareUrl(widget.art.id)}');
+      await Share.shareXFiles(
+        [XFile(file.path, mimeType: 'image/png')],
+        text:
+            'I just finished "${widget.art.name}" in ${flavor.appName}! 🎨\nPaint it here: ${flavor.artworkShareUrl(widget.art.id)}',
+      );
     } catch (_) {
       // Full storage / no share handler must not crash the celebration HUD.
       _showInfoSnack('Could not share right now.');
@@ -2699,9 +3008,11 @@ class _ColoringScreenState extends State<ColoringScreen>
         flavor: currentFlavor.name,
       );
       final flavor = FlavorConfig.current;
-      await Share.shareXFiles([
-        XFile(file.path, mimeType: 'image/gif'),
-      ], text: 'Watch me paint "${widget.art.name}" in ${flavor.appName}! 🎨\nPaint it here: ${flavor.artworkShareUrl(widget.art.id)}');
+      await Share.shareXFiles(
+        [XFile(file.path, mimeType: 'image/gif')],
+        text:
+            'Watch me paint "${widget.art.name}" in ${flavor.appName}! 🎨\nPaint it here: ${flavor.artworkShareUrl(widget.art.id)}',
+      );
     } catch (_) {
       // renderGif rethrows isolate failures (e.g. OOM on huge grids) and the
       // file/share steps can throw too; fail soft instead of crashing.
@@ -2825,10 +3136,7 @@ class _ColoringScreenState extends State<ColoringScreen>
             decoration: BoxDecoration(
               color: const Color(0xF2161426),
               borderRadius: BorderRadius.circular(22),
-              border: Border.all(
-                color: Colors.white.withAlpha(35),
-                width: 1.2,
-              ),
+              border: Border.all(color: Colors.white.withAlpha(35), width: 1.2),
               boxShadow: [
                 BoxShadow(
                   color: Colors.black.withAlpha(120),
@@ -2924,7 +3232,9 @@ class _ColoringScreenState extends State<ColoringScreen>
                       elevation: 2,
                     ),
                     overlayColor: AppStyle.primary.withAlpha(40),
-                    overlayShape: const RoundSliderOverlayShape(overlayRadius: 14),
+                    overlayShape: const RoundSliderOverlayShape(
+                      overlayRadius: 14,
+                    ),
                   ),
                   child: Slider(
                     value: progress,
@@ -2980,8 +3290,8 @@ class _ColoringScreenState extends State<ColoringScreen>
                               isDone
                                   ? Icons.replay_rounded
                                   : isPlaying
-                                      ? Icons.pause_rounded
-                                      : Icons.play_arrow_rounded,
+                                  ? Icons.pause_rounded
+                                  : Icons.play_arrow_rounded,
                               color: Colors.white,
                               size: 17,
                             ),
@@ -2990,8 +3300,8 @@ class _ColoringScreenState extends State<ColoringScreen>
                               isDone
                                   ? 'Restart'
                                   : isPlaying
-                                      ? 'Pause'
-                                      : 'Play',
+                                  ? 'Pause'
+                                  : 'Play',
                               style: const TextStyle(
                                 color: Colors.white,
                                 fontSize: 12,
@@ -3058,8 +3368,7 @@ class _ColoringScreenState extends State<ColoringScreen>
       provider.timeLapseStep(r, c);
       // A sparse sparkle trail keeps the replay lively without flooding the
       // effects pool (which caps at a few dozen live effects anyway).
-      if (_replayIndex % 24 == 0 &&
-          (_settings?.fillEffectsEnabled ?? true)) {
+      if (_replayIndex % 24 == 0 && (_settings?.fillEffectsEnabled ?? true)) {
         final color = provider.cellFillColor(r, c) ?? AppStyle.primary;
         _fxKey.currentState?.spawn(r, c, color, full: false, pop: false);
       }
@@ -3092,69 +3401,79 @@ class _ColoringScreenState extends State<ColoringScreen>
     final settings = _settings ?? context.read<AppSettingsProvider>();
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final circleBg = isDark ? const Color(0xFF232530) : Colors.white;
-    final circleBorder = isDark ? Colors.white.withAlpha(25) : Colors.black.withAlpha(15);
+    final circleBorder = isDark
+        ? Colors.white.withAlpha(25)
+        : Colors.black.withAlpha(15);
     final iconColor = isDark ? Colors.white : Colors.black87;
+    final useSidePanel = _useSidePanelLayout(context);
+
+    final diamondChip = GestureDetector(
+      onTap: () => _showShop(provider, settings),
+      child: AnimatedScale(
+        scale: _diamondChipPulse ? 1.15 : 1.0,
+        duration: const Duration(milliseconds: 180),
+        curve: Curves.easeOutBack,
+        child: Container(
+          key: _diamondChipKey,
+          margin: useSidePanel ? EdgeInsets.zero : const EdgeInsets.only(bottom: 6),
+          padding: const EdgeInsets.symmetric(
+            horizontal: 10,
+            vertical: 3.5,
+          ),
+          decoration: BoxDecoration(
+            color: circleBg,
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(
+              color: isDark
+                  ? Colors.white.withAlpha(30)
+                  : const Color(0xFFBBDEFB),
+              width: 1.2,
+            ),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withAlpha(12),
+                blurRadius: 6,
+                offset: const Offset(0, 2),
+              ),
+            ],
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(
+                Icons.storefront_rounded,
+                color: Color(0xFF1E88E5),
+                size: 16,
+              ),
+              const SizedBox(width: 5),
+              RollingCount(
+                settings.diamondsAvailable,
+                style: TextStyle(
+                  fontWeight: FontWeight.bold,
+                  fontSize: 12,
+                  color: isDark ? Colors.white : Colors.black87,
+                ),
+              ),
+              const SizedBox(width: 4),
+              const Icon(
+                Icons.diamond_rounded,
+                color: Color(0xFFFF9800),
+                size: 14,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
 
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.end,
       children: [
-        // 1. Top Right Diamond / Store Pill
-        GestureDetector(
-          onTap: () => _showShop(provider, settings),
-          child: AnimatedScale(
-            scale: _diamondChipPulse ? 1.15 : 1.0,
-            duration: const Duration(milliseconds: 180),
-            curve: Curves.easeOutBack,
-            child: Container(
-              key: _diamondChipKey,
-              margin: const EdgeInsets.only(bottom: 6),
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3.5),
-              decoration: BoxDecoration(
-                color: circleBg,
-                borderRadius: BorderRadius.circular(16),
-                border: Border.all(
-                  color: isDark ? Colors.white.withAlpha(30) : const Color(0xFFBBDEFB),
-                  width: 1.2,
-                ),
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black.withAlpha(12),
-                    blurRadius: 6,
-                    offset: const Offset(0, 2),
-                  ),
-                ],
-              ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const Icon(
-                    Icons.storefront_rounded,
-                    color: Color(0xFF1E88E5),
-                    size: 16,
-                  ),
-                  const SizedBox(width: 5),
-                  RollingCount(
-                    settings.diamondsAvailable,
-                    style: TextStyle(
-                      fontWeight: FontWeight.bold,
-                      fontSize: 12,
-                      color: isDark ? Colors.white : Colors.black87,
-                    ),
-                  ),
-                  const SizedBox(width: 4),
-                  const Icon(
-                    Icons.diamond_rounded,
-                    color: Color(0xFFFF9800),
-                    size: 14,
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
+        // 1. Top Right Diamond / Store Pill (stacked in portrait; inline in side-panel mode)
+        if (!useSidePanel) diamondChip,
 
-        // 2. Control Row: Circular Back | Centered Progress Bar with Gifts | Fit Screen
+        // 2. Control Row: Circular Back | Centered Progress Bar with Gifts | Music | Fit/Diamonds
         Row(
           children: [
             // Circular Back Button
@@ -3198,7 +3517,9 @@ class _ColoringScreenState extends State<ColoringScreen>
             Expanded(
               child: Center(
                 child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 520),
+                  constraints: BoxConstraints(
+                    maxWidth: _useSidePanelLayout(context) ? 440 : 520,
+                  ),
                   child: _ProgressGiftsBar(
                     progress: provider.progress,
                     isStroking: provider.isStroking,
@@ -3241,40 +3562,46 @@ class _ColoringScreenState extends State<ColoringScreen>
             ),
             const SizedBox(width: 6),
 
-            // Circular Fit / Expand Button
-            GestureDetector(
-              onTap: () => _zoomBy(0),
-              child: Container(
-                width: 38,
-                height: 38,
-                decoration: BoxDecoration(
-                  color: circleBg,
-                  shape: BoxShape.circle,
-                  border: Border.all(color: circleBorder, width: 1),
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withAlpha(12),
-                      blurRadius: 6,
-                      offset: const Offset(0, 2),
+            if (useSidePanel)
+              diamondChip
+            else
+              // Circular Fit / Expand Button (portrait only; side panel has zoom strip)
+              GestureDetector(
+                onTap: () => _zoomBy(0),
+                child: Container(
+                  width: 38,
+                  height: 38,
+                  decoration: BoxDecoration(
+                    color: circleBg,
+                    shape: BoxShape.circle,
+                    border: Border.all(color: circleBorder, width: 1),
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.black.withAlpha(12),
+                        blurRadius: 6,
+                        offset: const Offset(0, 2),
+                      ),
+                    ],
+                  ),
+                  child: Center(
+                    child: Icon(
+                      Icons.crop_free_rounded,
+                      size: 20,
+                      color: iconColor,
                     ),
-                  ],
-                ),
-                child: Center(
-                  child: Icon(
-                    Icons.crop_free_rounded,
-                    size: 20,
-                    color: iconColor,
                   ),
                 ),
               ),
-            ),
           ],
         ),
       ],
     );
   }
 
-  void _showAmbientControls(BuildContext context, AppSettingsProvider settings) {
+  void _showAmbientControls(
+    BuildContext context,
+    AppSettingsProvider settings,
+  ) {
     showModalBottomSheet(
       context: context,
       showDragHandle: true,
@@ -3301,7 +3628,10 @@ class _ColoringScreenState extends State<ColoringScreen>
                   children: [
                     const Text(
                       'Ambient Soundscape',
-                      style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                      style: TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.bold,
+                      ),
                     ),
                     const SizedBox(height: 14),
                     Wrap(
@@ -3392,90 +3722,98 @@ class _ColoringScreenState extends State<ColoringScreen>
               },
               child: RepaintBoundary(
                 key: _repaintKey,
-              child: ListenableBuilder(
-                listenable: provider,
-                builder: (context, _) {
-                  // App-scoped provider: don't render the previous artwork's
-                  // state before loadArt (post-frame) swaps it.
-                  if (provider.currentArt?.id != widget.art.id) {
-                    return Hero(
-                      tag: 'art_canvas_${widget.art.id}',
-                      child: SizedBox(
-                        width: widget.art.gridWidth * _cellSize,
-                        height: widget.art.gridHeight * _cellSize,
-                        child: const Center(
-                          child: SizedBox(
-                            width: 24,
-                            height: 28,
-                            child: CircularProgressIndicator(strokeWidth: 2),
+                child: ListenableBuilder(
+                  listenable: provider,
+                  builder: (context, _) {
+                    // App-scoped provider: don't render the previous artwork's
+                    // state before loadArt (post-frame) swaps it.
+                    if (provider.currentArt?.id != widget.art.id) {
+                      return Hero(
+                        tag: 'art_canvas_${widget.art.id}',
+                        child: SizedBox(
+                          width: widget.art.gridWidth * _cellSize,
+                          height: widget.art.gridHeight * _cellSize,
+                          child: const Center(
+                            child: SizedBox(
+                              width: 24,
+                              height: 28,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            ),
                           ),
                         ),
+                      );
+                    }
+                    return Hero(
+                      tag: 'art_canvas_${widget.art.id}',
+                      child: PixelGrid(
+                        provider: provider,
+                        readOnly: _isReplaying,
+                        cellSize: _cellSize,
+                        brushSize: provider.brushSize,
+                        isEraseMode: provider.isEraseMode,
+                        colorblindMode: settings.colorblindMode,
+                        gridFade: _gridFadeController,
+                        transform: _transformController,
+                        fillGrow: _growController,
+                        sectionShimmer: _shimmerController,
+                        tiltNotifier: _tiltNotifier,
+                        onCellTap: _isReplaying
+                            ? null
+                            : (row, col) => provider.tryFillCell(row, col),
+                        onCellLongPress: _isReplaying
+                            ? null
+                            : (row, col) {
+                                provider.eyedropperHaptic();
+                                _showColorPreview(context, provider, row, col);
+                              },
+                        onCellDragStart: _isReplaying
+                            ? null
+                            : () {
+                                if (!provider.isMagicWandMode)
+                                  provider.beginStroke();
+                              },
+                        onCellDrag: _isReplaying ? null : provider.strokeFill,
+                        onCellDragEnd: _isReplaying
+                            ? null
+                            : () {
+                                provider.endStroke();
+                                _scheduleAutoMoveToNextHintedCell(
+                                  delay: const Duration(milliseconds: 40),
+                                );
+                              },
+                        onCellDragCancel: _isReplaying
+                            ? null
+                            : provider.cancelStroke,
+                        onPointerHoverOrDrag: (pos, row, col) {
+                          if (!settings.magnifierEnabled || _isReplaying) {
+                            if (_loupeNotifier.value != null)
+                              _loupeNotifier.value = null;
+                            return;
+                          }
+                          if (pos == null || row == null || col == null) {
+                            _loupeNotifier.value = null;
+                          } else {
+                            _loupeNotifier.value = (
+                              position: pos,
+                              row: row,
+                              col: col,
+                            );
+                          }
+                        },
+                        onRequestCanvasPan: (enabled) {
+                          _canvasPanNotifier.value = enabled;
+                        },
                       ),
                     );
-                  }
-                  return Hero(
-                    tag: 'art_canvas_${widget.art.id}',
-                    child: PixelGrid(
-                      provider: provider,
-                      readOnly: _isReplaying,
-                      cellSize: _cellSize,
-                      brushSize: provider.brushSize,
-                      isEraseMode: provider.isEraseMode,
-                      colorblindMode: settings.colorblindMode,
-                      gridFade: _gridFadeController,
-                      transform: _transformController,
-                      fillGrow: _growController,
-                      sectionShimmer: _shimmerController,
-                      tiltNotifier: _tiltNotifier,
-                      onCellTap: _isReplaying
-                          ? null
-                          : (row, col) => provider.tryFillCell(row, col),
-                      onCellLongPress: _isReplaying
-                          ? null
-                          : (row, col) {
-                              provider.eyedropperHaptic();
-                              _showColorPreview(context, provider, row, col);
-                            },
-                      onCellDragStart: _isReplaying
-                          ? null
-                          : () {
-                              if (!provider.isMagicWandMode) provider.beginStroke();
-                            },
-                      onCellDrag: _isReplaying ? null : provider.strokeFill,
-                      onCellDragEnd: _isReplaying
-                          ? null
-                          : () {
-                              provider.endStroke();
-                              _scheduleAutoMoveToNextHintedCell(
-                                delay: const Duration(milliseconds: 40),
-                              );
-                            },
-                      onCellDragCancel: _isReplaying ? null : provider.cancelStroke,
-                      onPointerHoverOrDrag: (pos, row, col) {
-                        if (!settings.magnifierEnabled || _isReplaying) {
-                          if (_loupeNotifier.value != null) _loupeNotifier.value = null;
-                          return;
-                        }
-                        if (pos == null || row == null || col == null) {
-                          _loupeNotifier.value = null;
-                        } else {
-                          _loupeNotifier.value = (position: pos, row: row, col: col);
-                        }
-                      },
-                      onRequestCanvasPan: (enabled) {
-                        _canvasPanNotifier.value = enabled;
-                      },
-                    ),
-                  );
-                },
+                  },
+                ),
               ),
             ),
           ),
-        ),
-      );
-    },
-  );
-}
+        );
+      },
+    );
+  }
 
   void _showColorPreview(
     BuildContext context,
@@ -3544,6 +3882,22 @@ class _ColoringScreenState extends State<ColoringScreen>
   ) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final panelWidth = _sidePanelWidth(context);
+    final dividerColor = isDark
+        ? Colors.white.withAlpha(18)
+        : Colors.black.withAlpha(10);
+    final borderColor = isDark
+        ? Colors.white.withAlpha(20)
+        : Colors.black.withAlpha(12);
+    final art = provider.currentArt;
+    final remainingColors = art == null
+        ? 0
+        : art.sortedNumbers
+              .where((n) => provider.fillPercentForNumber(n) < 1.0)
+              .length;
+    final selectedNumber = provider.selectedNumber;
+    final selectedColor = art?.colorForNumber(selectedNumber) ??
+        AppStyle.numberToColor(selectedNumber);
+
     return Container(
       width: panelWidth,
       decoration: BoxDecoration(
@@ -3551,21 +3905,24 @@ class _ColoringScreenState extends State<ColoringScreen>
             ? const Color(0xFF161720).withAlpha(235)
             : Colors.white.withAlpha(235),
         border: Border(
-          left: BorderSide(
-            color: isDark ? Colors.white.withAlpha(20) : Colors.black.withAlpha(12),
-            width: 1,
-          ),
+          left: _sidePanelOnLeft
+              ? BorderSide.none
+              : BorderSide(color: borderColor, width: 1),
+          right: _sidePanelOnLeft
+              ? BorderSide(color: borderColor, width: 1)
+              : BorderSide.none,
         ),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withAlpha(12),
             blurRadius: 12,
-            offset: const Offset(-2, 0),
+            offset: Offset(_sidePanelOnLeft ? 2 : -2, 0),
           ),
         ],
       ),
       child: SafeArea(
-        left: false,
+        left: _sidePanelOnLeft,
+        right: !_sidePanelOnLeft,
         child: Column(
           children: [
             Padding(
@@ -3576,14 +3933,160 @@ class _ColoringScreenState extends State<ColoringScreen>
                 onHint: () => _useHint(provider, settings),
               ),
             ),
-            Divider(
-              height: 1,
-              color: isDark ? Colors.white.withAlpha(18) : Colors.black.withAlpha(10),
+            Divider(height: 1, color: dividerColor),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(14, 10, 10, 4),
+              child: Row(
+                children: [
+                  Text(
+                    'Colors',
+                    style: TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w700,
+                      color: isDark ? Colors.white70 : Colors.black87,
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  if (remainingColors > 0)
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 2,
+                      ),
+                      decoration: BoxDecoration(
+                        color: AppStyle.primary.withAlpha(isDark ? 45 : 22),
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: Text(
+                        '$remainingColors left',
+                        style: TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w700,
+                          color: AppStyle.primary,
+                        ),
+                      ),
+                    ),
+                  const Spacer(),
+                  Tooltip(
+                    message: _sidePanelOnLeft
+                        ? 'Move panel to right'
+                        : 'Move panel to left',
+                    child: InkWell(
+                      onTap: () {
+                        HapticFeedback.selectionClick();
+                        setState(() => _sidePanelOnLeft = !_sidePanelOnLeft);
+                      },
+                      borderRadius: BorderRadius.circular(14),
+                      child: Padding(
+                        padding: const EdgeInsets.all(4),
+                        child: Icon(
+                          Icons.swap_horiz_rounded,
+                          size: 18,
+                          color: isDark ? Colors.white54 : Colors.black45,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
             ),
+            if (art != null && selectedNumber > 0)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(12, 4, 12, 6),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 7,
+                  ),
+                  decoration: BoxDecoration(
+                    color: isDark
+                        ? Colors.white.withAlpha(10)
+                        : const Color(0xFFF4F5FA),
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(
+                      color: isDark
+                          ? Colors.white.withAlpha(18)
+                          : Colors.black.withAlpha(12),
+                    ),
+                  ),
+                  child: Row(
+                    children: [
+                      Container(
+                        width: 24,
+                        height: 24,
+                        decoration: BoxDecoration(
+                          color: selectedColor,
+                          shape: BoxShape.circle,
+                        ),
+                        child: Center(
+                          child: Text(
+                            '$selectedNumber',
+                            style: TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w800,
+                              color: selectedColor.computeLuminance() > 0.45
+                                  ? const Color(0xFF1E1E24)
+                                  : Colors.white,
+                            ),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          'Color #$selectedNumber',
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w700,
+                            color: isDark ? Colors.white : Colors.black87,
+                          ),
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                      InkWell(
+                        onTap: () {
+                          HapticFeedback.selectionClick();
+                          _locateNextCellForNumber(selectedNumber, force: true);
+                        },
+                        borderRadius: BorderRadius.circular(12),
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 4,
+                          ),
+                          decoration: BoxDecoration(
+                            color: AppStyle.primary.withAlpha(isDark ? 55 : 24),
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(
+                                Icons.my_location_rounded,
+                                size: 13,
+                                color: AppStyle.primary,
+                              ),
+                              const SizedBox(width: 4),
+                              Text(
+                                'Find',
+                                style: TextStyle(
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w700,
+                                  color: AppStyle.primary,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
             Expanded(
               child: NumberPalette(
                 provider: provider,
-                gridColumns: panelWidth >= 320 ? 4 : 3,
+                gridColumns: panelWidth >= 300 ? 4 : 3,
                 onNumberTapped: (number) => _locateNextCellForNumber(number),
                 onNumberReTapped: (number) {
                   provider.cycleNextFillable();
@@ -3591,9 +4094,37 @@ class _ColoringScreenState extends State<ColoringScreen>
                 },
               ),
             ),
+            Divider(height: 1, color: dividerColor),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(12, 10, 12, 8),
+              child: Row(
+                children: [
+                  if (art != null && art.id == widget.art.id)
+                    _buildMiniMap(provider, isDark),
+                  const Spacer(),
+                  _SideZoomButton(
+                    icon: Icons.remove_rounded,
+                    isDark: isDark,
+                    onTap: () => _zoomBy(1 / 1.35),
+                  ),
+                  const SizedBox(width: 8),
+                  _SideZoomButton(
+                    icon: Icons.crop_free_rounded,
+                    isDark: isDark,
+                    onTap: () => _zoomBy(0),
+                  ),
+                  const SizedBox(width: 8),
+                  _SideZoomButton(
+                    icon: Icons.add_rounded,
+                    isDark: isDark,
+                    onTap: () => _zoomBy(1.35),
+                  ),
+                ],
+              ),
+            ),
             if (!settings.shouldRemoveAds && panelWidth >= 320)
               const Padding(
-                padding: EdgeInsets.only(top: 6, bottom: 4),
+                padding: EdgeInsets.only(top: 4, bottom: 4),
                 child: AdBanner(),
               ),
           ],
@@ -3630,10 +4161,14 @@ class _ColoringScreenState extends State<ColoringScreen>
               color: isDark
                   ? const Color(0xFF161720).withAlpha(153)
                   : Colors.white.withAlpha(153),
-              borderRadius: const BorderRadius.vertical(top: Radius.circular(16)),
+              borderRadius: const BorderRadius.vertical(
+                top: Radius.circular(16),
+              ),
               border: Border(
                 top: BorderSide(
-                  color: isDark ? Colors.white.withAlpha(20) : Colors.black.withAlpha(10),
+                  color: isDark
+                      ? Colors.white.withAlpha(20)
+                      : Colors.black.withAlpha(10),
                   width: 1,
                 ),
               ),
@@ -3652,7 +4187,8 @@ class _ColoringScreenState extends State<ColoringScreen>
                 children: [
                   NumberPalette(
                     provider: provider,
-                    onNumberTapped: (number) => _locateNextCellForNumber(number),
+                    onNumberTapped: (number) =>
+                        _locateNextCellForNumber(number),
                     onNumberReTapped: (number) {
                       provider.cycleNextFillable();
                       _locateNextCellForNumber(number, force: true);
@@ -3689,7 +4225,8 @@ class _ColoringScreenState extends State<ColoringScreen>
     final mediaQuery = MediaQuery.maybeOf(context);
     final topSafe = (mediaQuery?.padding.top ?? 24.0) + 70.0;
     final useSidePanel = _useSidePanelLayout(context);
-    final bottomSafe = _viewerSize.height -
+    final bottomSafe =
+        _viewerSize.height -
         ((mediaQuery?.padding.bottom ?? 16.0) +
             (useSidePanel
                 ? 24.0
@@ -3730,7 +4267,8 @@ class _ColoringScreenState extends State<ColoringScreen>
     if (provider == null) return;
     final target = provider.nextFillable;
     if (target != null) {
-      final settings = _settings ?? (mounted ? context.read<AppSettingsProvider>() : null);
+      final settings =
+          _settings ?? (mounted ? context.read<AppSettingsProvider>() : null);
       if (settings == null) return;
       if (force ||
           (settings.autoMoveEnabled &&
@@ -3772,11 +4310,13 @@ class _ColoringScreenState extends State<ColoringScreen>
     _autoMoveTimer?.cancel();
     _autoMoveTimer = Timer(delay, () {
       if (!mounted) return;
-      final settings = _settings ?? (mounted ? context.read<AppSettingsProvider>() : null);
+      final settings =
+          _settings ?? (mounted ? context.read<AppSettingsProvider>() : null);
       if (settings == null || !settings.autoMoveEnabled) return;
 
       final provider = _coloringProvider;
-      if (provider == null || provider.isComplete || provider.isStroking) return;
+      if (provider == null || provider.isComplete || provider.isStroking)
+        return;
       final next = provider.nextFillable;
       if (next != null) {
         if (!_isCellVisibleOnScreen(next.$1, next.$2)) {
@@ -3785,7 +4325,6 @@ class _ColoringScreenState extends State<ColoringScreen>
       }
     });
   }
-
 
   Future<void> _saveArtwork(
     BuildContext context,
@@ -3796,14 +4335,20 @@ class _ColoringScreenState extends State<ColoringScreen>
       // PartSelectionScreen once every tile is done. Flush the save first:
       // markCompleted's all-parts check reads the _pct pref written there.
       await provider.saveProgress();
-      final gallery = _galleryProvider ?? (context.mounted ? context.read<GalleryProvider>() : null);
+      final gallery =
+          _galleryProvider ??
+          (context.mounted ? context.read<GalleryProvider>() : null);
       if (gallery != null && provider.isComplete) {
         gallery.markCompleted(widget.art.id);
       }
       return;
     }
-    final storageService = _storageService ?? (context.mounted ? context.read<LocalStorageService>() : null);
-    final databaseService = _databaseService ?? (context.mounted ? context.read<DatabaseService>() : null);
+    final storageService =
+        _storageService ??
+        (context.mounted ? context.read<LocalStorageService>() : null);
+    final databaseService =
+        _databaseService ??
+        (context.mounted ? context.read<DatabaseService>() : null);
     if (storageService == null || databaseService == null) return;
     final screenshotService = ScreenshotService(storageService);
     // This runs unawaited on every artwork completion; a full disk or a
@@ -3812,8 +4357,10 @@ class _ColoringScreenState extends State<ColoringScreen>
     try {
       final pngBytes = await screenshotService.captureAsPng(_repaintKey);
       if (pngBytes == null) return;
-      final path =
-          await screenshotService.saveArtwork(pngBytes, widget.art.name);
+      final path = await screenshotService.saveArtwork(
+        pngBytes,
+        widget.art.name,
+      );
       if (path == null) return;
       try {
         final existingArtworks = await databaseService.getSavedArtworks();
@@ -3865,7 +4412,6 @@ class _ColoringScreenState extends State<ColoringScreen>
   }
 }
 
-
 /// A square icon+label action tile used inside the completion HUD. Renders
 /// dimmed and non-interactive when [onTap] is null (e.g. GIF still rendering).
 class _HudAction extends StatelessWidget {
@@ -3873,11 +4419,7 @@ class _HudAction extends StatelessWidget {
   final String label;
   final VoidCallback? onTap;
 
-  const _HudAction({
-    required this.icon,
-    required this.label,
-    this.onTap,
-  });
+  const _HudAction({required this.icon, required this.label, this.onTap});
 
   @override
   Widget build(BuildContext context) {
@@ -3896,7 +4438,9 @@ class _HudAction extends StatelessWidget {
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(14),
           side: BorderSide(
-            color: isDark ? Colors.white.withAlpha(22) : Colors.black.withAlpha(18),
+            color: isDark
+                ? Colors.white.withAlpha(22)
+                : Colors.black.withAlpha(18),
             width: 1,
           ),
         ),
@@ -3952,7 +4496,9 @@ class _UpNextBadge extends StatelessWidget {
         color: isDark ? Colors.white.withAlpha(14) : Colors.black.withAlpha(8),
         borderRadius: BorderRadius.circular(8),
         border: Border.all(
-          color: isDark ? Colors.white.withAlpha(18) : Colors.black.withAlpha(10),
+          color: isDark
+              ? Colors.white.withAlpha(18)
+              : Colors.black.withAlpha(10),
         ),
       ),
       child: Row(
@@ -3977,8 +4523,12 @@ class _UpNextBadge extends StatelessWidget {
 /// A shop row that plays a satisfying buy animation — the icon pops and a
 /// green check sweeps in — when [onPurchase] reports a successful purchase.
 
-
-Rect _calculateViewportRect(Matrix4 transform, Size viewerSize, double cellSize, PixelArt art) {
+Rect _calculateViewportRect(
+  Matrix4 transform,
+  Size viewerSize,
+  double cellSize,
+  PixelArt art,
+) {
   if (viewerSize == Size.zero || art.gridWidth <= 0 || art.gridHeight <= 0) {
     return const Rect.fromLTRB(0, 0, 1, 1);
   }
@@ -3998,10 +4548,14 @@ Rect _calculateViewportRect(Matrix4 transform, Size viewerSize, double cellSize,
 
   final left = (-tx / scale - gridLeft).clamp(0.0, canvasWidth);
   final top = (-ty / scale - gridTop).clamp(0.0, canvasHeight);
-  final right =
-      ((viewerSize.width - tx) / scale - gridLeft).clamp(0.0, canvasWidth);
-  final bottom =
-      ((viewerSize.height - ty) / scale - gridTop).clamp(0.0, canvasHeight);
+  final right = ((viewerSize.width - tx) / scale - gridLeft).clamp(
+    0.0,
+    canvasWidth,
+  );
+  final bottom = ((viewerSize.height - ty) / scale - gridTop).clamp(
+    0.0,
+    canvasHeight,
+  );
 
   return Rect.fromLTRB(
     left / canvasWidth,
@@ -4061,7 +4615,9 @@ class _MiniMapPainter extends CustomPainter {
     if (val <= 0) return const Color(0x00000000);
     final artColor = art.colorForNumber(val) ?? AppStyle.numberToColor(val);
     final isFilled =
-        r < filledGrid.length && c < filledGrid[r].length && filledGrid[r][c] > 0;
+        r < filledGrid.length &&
+        c < filledGrid[r].length &&
+        filledGrid[r][c] > 0;
     if (isFilled) return filledColors[val] ?? artColor;
     return Color.lerp(const Color(0xFFEEEEEE), artColor, 0.45)!;
   }
@@ -4147,12 +4703,7 @@ class _MiniMapPainter extends CustomPainter {
     // per-rect drawing produced at minimap scale.
     canvas.drawImageRect(
       image,
-      Rect.fromLTWH(
-        0,
-        0,
-        art.gridWidth.toDouble(),
-        art.gridHeight.toDouble(),
-      ),
+      Rect.fromLTWH(0, 0, art.gridWidth.toDouble(), art.gridHeight.toDouble()),
       Offset.zero & size,
       Paint()..filterQuality = FilterQuality.low,
     );
@@ -4236,14 +4787,48 @@ class _ProgressBarTrackPainter extends CustomPainter {
       oldDelegate.progress != progress;
 }
 
+class _SideZoomButton extends StatelessWidget {
+  final IconData icon;
+  final bool isDark;
+  final VoidCallback onTap;
+
+  const _SideZoomButton({
+    required this.icon,
+    required this.isDark,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        width: 38,
+        height: 38,
+        decoration: BoxDecoration(
+          color: isDark ? const Color(0xFF232530) : const Color(0xFFF3F4F8),
+          shape: BoxShape.circle,
+          border: Border.all(
+            color: isDark
+                ? Colors.white.withAlpha(24)
+                : Colors.black.withAlpha(14),
+          ),
+        ),
+        child: Icon(
+          icon,
+          size: 19,
+          color: isDark ? Colors.white : Colors.black87,
+        ),
+      ),
+    );
+  }
+}
+
 class _ProgressGiftsBar extends StatelessWidget {
   final double progress;
   final bool isStroking;
 
-  const _ProgressGiftsBar({
-    required this.progress,
-    this.isStroking = false,
-  });
+  const _ProgressGiftsBar({required this.progress, this.isStroking = false});
 
   Widget _buildGiftIcon(BuildContext context, int giftIndex, bool isUnlocked) {
     final Color color;
@@ -4300,7 +4885,9 @@ class _ProgressGiftsBar extends StatelessWidget {
                           height: 6,
                           child: RepaintBoundary(
                             child: CustomPaint(
-                              painter: _ProgressBarTrackPainter(progress: animated),
+                              painter: _ProgressBarTrackPainter(
+                                progress: animated,
+                              ),
                             ),
                           ),
                         ),

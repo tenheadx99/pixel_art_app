@@ -17,6 +17,7 @@ import '../../l10n/app_localizations.dart';
 import '../../providers/app_settings_provider.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/gallery_provider.dart';
+import '../responsive.dart';
 import '../theme/app_style.dart';
 import '../widgets/transitions.dart';
 import '../widgets/email_auth_sheet.dart';
@@ -50,7 +51,9 @@ class SettingsScreen extends StatelessWidget {
     }
 
     return Scaffold(
-      backgroundColor: isDark ? const Color(0xFF0F0F1A) : const Color(0xFFF7F8FD),
+      backgroundColor: isDark
+          ? const Color(0xFF0F0F1A)
+          : const Color(0xFFF7F8FD),
       appBar: AppBar(
         title: Text(
           settingsTitle,
@@ -72,8 +75,12 @@ class SettingsScreen extends StatelessWidget {
       ),
       body: Consumer<AppSettingsProvider>(
         builder: (context, settings, _) {
+          final hPad = Responsive.centeredListHorizontalPadding(
+            context,
+            maxWidth: 680,
+          );
           return ListView(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 40),
+            padding: EdgeInsets.fromLTRB(hPad, 8, hPad, 40),
             children: [
               // Section 0: Cloud Save & Account
               _buildAccountCard(context, isDark, flavor, auth),
@@ -86,14 +93,28 @@ class SettingsScreen extends StatelessWidget {
               ],
 
               // Section 1: Appearance & Display
-              _buildSectionHeader('DISPLAY & APPEARANCE', isDark, flavor.primary),
+              _buildSectionHeader(
+                'DISPLAY & APPEARANCE',
+                isDark,
+                flavor.primary,
+              ),
               _buildCard(
                 isDark: isDark,
                 children: [
                   SwitchListTile(
-                    secondary: _buildIconCircle(Icons.dark_mode_outlined, const Color(0xFF706FD3), isDark),
-                    title: const Text('Dark Mode', style: TextStyle(fontWeight: FontWeight.w600)),
-                    subtitle: const Text('Sleek dark theme for relaxing play', style: TextStyle(fontSize: 12)),
+                    secondary: _buildIconCircle(
+                      Icons.dark_mode_outlined,
+                      const Color(0xFF706FD3),
+                      isDark,
+                    ),
+                    title: const Text(
+                      'Dark Mode',
+                      style: TextStyle(fontWeight: FontWeight.w600),
+                    ),
+                    subtitle: const Text(
+                      'Sleek dark theme for relaxing play',
+                      style: TextStyle(fontSize: 12),
+                    ),
                     value: settings.isDarkMode,
                     onChanged: (_) {
                       HapticFeedback.lightImpact();
@@ -102,9 +123,19 @@ class SettingsScreen extends StatelessWidget {
                   ),
                   _buildDivider(isDark),
                   SwitchListTile(
-                    secondary: _buildIconCircle(Icons.visibility_outlined, const Color(0xFF33D9B2), isDark),
-                    title: const Text('Colorblind Patterns', style: TextStyle(fontWeight: FontWeight.w600)),
-                    subtitle: const Text('Draw distinct dot patterns on cells by color', style: TextStyle(fontSize: 12)),
+                    secondary: _buildIconCircle(
+                      Icons.visibility_outlined,
+                      const Color(0xFF33D9B2),
+                      isDark,
+                    ),
+                    title: const Text(
+                      'Colorblind Patterns',
+                      style: TextStyle(fontWeight: FontWeight.w600),
+                    ),
+                    subtitle: const Text(
+                      'Draw distinct dot patterns on cells by color',
+                      style: TextStyle(fontSize: 12),
+                    ),
                     value: settings.colorblindMode,
                     onChanged: (_) {
                       HapticFeedback.lightImpact();
@@ -113,9 +144,19 @@ class SettingsScreen extends StatelessWidget {
                   ),
                   _buildDivider(isDark),
                   SwitchListTile(
-                    secondary: _buildIconCircle(Icons.auto_awesome_outlined, const Color(0xFFFF9F1A), isDark),
-                    title: const Text('Fill Particle Effects', style: TextStyle(fontWeight: FontWeight.w600)),
-                    subtitle: const Text('Play bursts and sparkles when cells are filled', style: TextStyle(fontSize: 12)),
+                    secondary: _buildIconCircle(
+                      Icons.auto_awesome_outlined,
+                      const Color(0xFFFF9F1A),
+                      isDark,
+                    ),
+                    title: const Text(
+                      'Fill Particle Effects',
+                      style: TextStyle(fontWeight: FontWeight.w600),
+                    ),
+                    subtitle: const Text(
+                      'Play bursts and sparkles when cells are filled',
+                      style: TextStyle(fontSize: 12),
+                    ),
                     value: settings.fillEffectsEnabled,
                     onChanged: (_) {
                       HapticFeedback.lightImpact();
@@ -129,7 +170,10 @@ class SettingsScreen extends StatelessWidget {
                         children: [
                           const Text(
                             'Style:',
-                            style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+                            style: TextStyle(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w600,
+                            ),
                           ),
                           const SizedBox(width: 14),
                           Expanded(
@@ -138,16 +182,25 @@ class SettingsScreen extends StatelessWidget {
                               style: SegmentedButton.styleFrom(
                                 selectedBackgroundColor: flavor.primary,
                                 selectedForegroundColor: Colors.white,
-                                backgroundColor: isDark ? Colors.white.withAlpha(10) : Colors.black.withAlpha(8),
-                                foregroundColor: isDark ? Colors.white70 : Colors.black87,
+                                backgroundColor: isDark
+                                    ? Colors.white.withAlpha(10)
+                                    : Colors.black.withAlpha(8),
+                                foregroundColor: isDark
+                                    ? Colors.white70
+                                    : Colors.black87,
                                 side: BorderSide(
-                                  color: isDark ? Colors.white12 : Colors.black12,
+                                  color: isDark
+                                      ? Colors.white12
+                                      : Colors.black12,
                                 ),
                               ),
                               segments: const [
                                 ButtonSegment(
                                   value: 'sparkles',
-                                  icon: Icon(Icons.auto_awesome_rounded, size: 18),
+                                  icon: Icon(
+                                    Icons.auto_awesome_rounded,
+                                    size: 18,
+                                  ),
                                   tooltip: 'Sparkles',
                                 ),
                                 ButtonSegment(
@@ -157,7 +210,10 @@ class SettingsScreen extends StatelessWidget {
                                 ),
                                 ButtonSegment(
                                   value: 'neon',
-                                  icon: Icon(Icons.blur_circular_rounded, size: 18),
+                                  icon: Icon(
+                                    Icons.blur_circular_rounded,
+                                    size: 18,
+                                  ),
                                   tooltip: 'Neon',
                                 ),
                                 ButtonSegment(
@@ -184,14 +240,28 @@ class SettingsScreen extends StatelessWidget {
               const SizedBox(height: 20),
 
               // Section 2: Gameplay & Controls
-              _buildSectionHeader('CONTROLS & FEEDBACK', isDark, flavor.primary),
+              _buildSectionHeader(
+                'CONTROLS & FEEDBACK',
+                isDark,
+                flavor.primary,
+              ),
               _buildCard(
                 isDark: isDark,
                 children: [
                   SwitchListTile(
-                    secondary: _buildIconCircle(Icons.center_focus_strong_outlined, const Color(0xFF00F0FF), isDark),
-                    title: const Text('Auto-Navigate to Next Cell', style: TextStyle(fontWeight: FontWeight.w600)),
-                    subtitle: const Text('Move camera smoothly when next number is off-screen', style: TextStyle(fontSize: 12)),
+                    secondary: _buildIconCircle(
+                      Icons.center_focus_strong_outlined,
+                      const Color(0xFF00F0FF),
+                      isDark,
+                    ),
+                    title: const Text(
+                      'Auto-Navigate to Next Cell',
+                      style: TextStyle(fontWeight: FontWeight.w600),
+                    ),
+                    subtitle: const Text(
+                      'Move camera smoothly when next number is off-screen',
+                      style: TextStyle(fontSize: 12),
+                    ),
                     value: settings.autoMoveEnabled,
                     onChanged: (_) {
                       HapticFeedback.lightImpact();
@@ -200,9 +270,19 @@ class SettingsScreen extends StatelessWidget {
                   ),
                   _buildDivider(isDark),
                   SwitchListTile(
-                    secondary: _buildIconCircle(Icons.search_rounded, const Color(0xFF00E676), isDark),
-                    title: const Text('Magnifying Glass', style: TextStyle(fontWeight: FontWeight.w600)),
-                    subtitle: const Text('Show zoomed bubble over finger while painting', style: TextStyle(fontSize: 12)),
+                    secondary: _buildIconCircle(
+                      Icons.search_rounded,
+                      const Color(0xFF00E676),
+                      isDark,
+                    ),
+                    title: const Text(
+                      'Magnifying Glass',
+                      style: TextStyle(fontWeight: FontWeight.w600),
+                    ),
+                    subtitle: const Text(
+                      'Show zoomed bubble over finger while painting',
+                      style: TextStyle(fontSize: 12),
+                    ),
                     value: settings.magnifierEnabled,
                     onChanged: (_) {
                       HapticFeedback.lightImpact();
@@ -211,9 +291,19 @@ class SettingsScreen extends StatelessWidget {
                   ),
                   _buildDivider(isDark),
                   SwitchListTile(
-                    secondary: _buildIconCircle(Icons.vibration, const Color(0xFFFF5252), isDark),
-                    title: Text(hapticTitle, style: const TextStyle(fontWeight: FontWeight.w600)),
-                    subtitle: const Text('Tactile response on taps and completions', style: TextStyle(fontSize: 12)),
+                    secondary: _buildIconCircle(
+                      Icons.vibration,
+                      const Color(0xFFFF5252),
+                      isDark,
+                    ),
+                    title: Text(
+                      hapticTitle,
+                      style: const TextStyle(fontWeight: FontWeight.w600),
+                    ),
+                    subtitle: const Text(
+                      'Tactile response on taps and completions',
+                      style: TextStyle(fontSize: 12),
+                    ),
                     value: settings.hapticsEnabled,
                     onChanged: (_) {
                       HapticFeedback.lightImpact();
@@ -227,7 +317,10 @@ class SettingsScreen extends StatelessWidget {
                         children: [
                           const Text(
                             'Intensity:',
-                            style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+                            style: TextStyle(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w600,
+                            ),
                           ),
                           const SizedBox(width: 14),
                           Expanded(
@@ -236,24 +329,48 @@ class SettingsScreen extends StatelessWidget {
                               style: SegmentedButton.styleFrom(
                                 selectedBackgroundColor: flavor.primary,
                                 selectedForegroundColor: Colors.white,
-                                backgroundColor: isDark ? Colors.white.withAlpha(10) : Colors.black.withAlpha(8),
-                                foregroundColor: isDark ? Colors.white70 : Colors.black87,
+                                backgroundColor: isDark
+                                    ? Colors.white.withAlpha(10)
+                                    : Colors.black.withAlpha(8),
+                                foregroundColor: isDark
+                                    ? Colors.white70
+                                    : Colors.black87,
                                 side: BorderSide(
-                                  color: isDark ? Colors.white12 : Colors.black12,
+                                  color: isDark
+                                      ? Colors.white12
+                                      : Colors.black12,
                                 ),
                               ),
                               segments: const [
                                 ButtonSegment(
                                   value: 'soft',
-                                  label: Text('Soft', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
+                                  label: Text(
+                                    'Soft',
+                                    style: TextStyle(
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
                                 ),
                                 ButtonSegment(
                                   value: 'medium',
-                                  label: Text('Medium', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
+                                  label: Text(
+                                    'Medium',
+                                    style: TextStyle(
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
                                 ),
                                 ButtonSegment(
                                   value: 'heavy',
-                                  label: Text('Heavy', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
+                                  label: Text(
+                                    'Heavy',
+                                    style: TextStyle(
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
                                 ),
                               ],
                               selected: {settings.hapticIntensity},
@@ -279,9 +396,19 @@ class SettingsScreen extends StatelessWidget {
                 isDark: isDark,
                 children: [
                   SwitchListTile(
-                    secondary: _buildIconCircle(Icons.volume_up_outlined, const Color(0xFF2ED573), isDark),
-                    title: Text(soundTitle, style: const TextStyle(fontWeight: FontWeight.w600)),
-                    subtitle: const Text('Delightful pop sounds while coloring', style: TextStyle(fontSize: 12)),
+                    secondary: _buildIconCircle(
+                      Icons.volume_up_outlined,
+                      const Color(0xFF2ED573),
+                      isDark,
+                    ),
+                    title: Text(
+                      soundTitle,
+                      style: const TextStyle(fontWeight: FontWeight.w600),
+                    ),
+                    subtitle: const Text(
+                      'Delightful pop sounds while coloring',
+                      style: TextStyle(fontSize: 12),
+                    ),
                     value: settings.soundsEnabled,
                     onChanged: (_) {
                       HapticFeedback.lightImpact();
@@ -290,9 +417,19 @@ class SettingsScreen extends StatelessWidget {
                   ),
                   _buildDivider(isDark),
                   ListTile(
-                    leading: _buildIconCircle(Icons.multitrack_audio_rounded, const Color(0xFFBD93F9), isDark),
-                    title: const Text('Ambient Soundscape', style: TextStyle(fontWeight: FontWeight.w600)),
-                    subtitle: Text(_getAmbientName(settings.ambientTrack), style: const TextStyle(fontSize: 12)),
+                    leading: _buildIconCircle(
+                      Icons.multitrack_audio_rounded,
+                      const Color(0xFFBD93F9),
+                      isDark,
+                    ),
+                    title: const Text(
+                      'Ambient Soundscape',
+                      style: TextStyle(fontWeight: FontWeight.w600),
+                    ),
+                    subtitle: Text(
+                      _getAmbientName(settings.ambientTrack),
+                      style: const TextStyle(fontSize: 12),
+                    ),
                     trailing: const Icon(Icons.chevron_right_rounded),
                     onTap: () => _showAmbientPicker(context, settings),
                   ),
@@ -306,9 +443,19 @@ class SettingsScreen extends StatelessWidget {
                 isDark: isDark,
                 children: [
                   ListTile(
-                    leading: _buildIconCircle(Icons.school_outlined, const Color(0xFFFF793F), isDark),
-                    title: const Text('How to Play (Guide)', style: TextStyle(fontWeight: FontWeight.w600)),
-                    subtitle: const Text('Interactive tutorial on tools, zoom & bombs', style: TextStyle(fontSize: 12)),
+                    leading: _buildIconCircle(
+                      Icons.school_outlined,
+                      const Color(0xFFFF793F),
+                      isDark,
+                    ),
+                    title: const Text(
+                      'How to Play (Guide)',
+                      style: TextStyle(fontWeight: FontWeight.w600),
+                    ),
+                    subtitle: const Text(
+                      'Interactive tutorial on tools, zoom & bombs',
+                      style: TextStyle(fontSize: 12),
+                    ),
                     trailing: const Icon(Icons.chevron_right_rounded),
                     onTap: () {
                       HapticFeedback.lightImpact();
@@ -322,9 +469,19 @@ class SettingsScreen extends StatelessWidget {
                   ),
                   _buildDivider(isDark),
                   ListTile(
-                    leading: _buildIconCircle(Icons.language_outlined, const Color(0xFF34ACE0), isDark),
-                    title: Text(langTitle, style: const TextStyle(fontWeight: FontWeight.w600)),
-                    subtitle: Text(_getLanguageName(settings.appLocale, l10n), style: const TextStyle(fontSize: 12)),
+                    leading: _buildIconCircle(
+                      Icons.language_outlined,
+                      const Color(0xFF34ACE0),
+                      isDark,
+                    ),
+                    title: Text(
+                      langTitle,
+                      style: const TextStyle(fontWeight: FontWeight.w600),
+                    ),
+                    subtitle: Text(
+                      _getLanguageName(settings.appLocale, l10n),
+                      style: const TextStyle(fontSize: 12),
+                    ),
                     trailing: const Icon(Icons.chevron_right_rounded),
                     onTap: () => _showLanguagePicker(context, settings, l10n),
                   ),
@@ -345,9 +502,19 @@ class SettingsScreen extends StatelessWidget {
                 isDark: isDark,
                 children: [
                   ListTile(
-                    leading: _buildIconCircle(Icons.share_rounded, const Color(0xFF2ED573), isDark),
-                    title: const Text('Share with Friends', style: TextStyle(fontWeight: FontWeight.w600)),
-                    subtitle: const Text('Invite friends to relax and color together', style: TextStyle(fontSize: 12)),
+                    leading: _buildIconCircle(
+                      Icons.share_rounded,
+                      const Color(0xFF2ED573),
+                      isDark,
+                    ),
+                    title: const Text(
+                      'Share with Friends',
+                      style: TextStyle(fontWeight: FontWeight.w600),
+                    ),
+                    subtitle: const Text(
+                      'Invite friends to relax and color together',
+                      style: TextStyle(fontSize: 12),
+                    ),
                     trailing: const Icon(Icons.chevron_right_rounded),
                     onTap: () async {
                       HapticFeedback.lightImpact();
@@ -361,9 +528,19 @@ class SettingsScreen extends StatelessWidget {
                   ),
                   _buildDivider(isDark),
                   ListTile(
-                    leading: _buildIconCircle(Icons.star_rounded, const Color(0xFFFFB300), isDark),
-                    title: Text(rateUsTitle, style: const TextStyle(fontWeight: FontWeight.w600)),
-                    subtitle: const Text('Rate your experience on Google Play', style: TextStyle(fontSize: 12)),
+                    leading: _buildIconCircle(
+                      Icons.star_rounded,
+                      const Color(0xFFFFB300),
+                      isDark,
+                    ),
+                    title: Text(
+                      rateUsTitle,
+                      style: const TextStyle(fontWeight: FontWeight.w600),
+                    ),
+                    subtitle: const Text(
+                      'Rate your experience on Google Play',
+                      style: TextStyle(fontSize: 12),
+                    ),
                     trailing: const Icon(Icons.chevron_right_rounded),
                     onTap: () async {
                       HapticFeedback.lightImpact();
@@ -372,12 +549,22 @@ class SettingsScreen extends StatelessWidget {
                       } catch (_) {
                         try {
                           final info = await PackageInfo.fromPlatform();
-                          final uri = Uri.parse('market://details?id=${info.packageName}');
+                          final uri = Uri.parse(
+                            'market://details?id=${info.packageName}',
+                          );
                           if (await canLaunchUrl(uri)) {
-                            await launchUrl(uri, mode: LaunchMode.externalApplication);
+                            await launchUrl(
+                              uri,
+                              mode: LaunchMode.externalApplication,
+                            );
                           } else {
-                            final webUri = Uri.parse('https://play.google.com/store/apps/details?id=${info.packageName}');
-                            await launchUrl(webUri, mode: LaunchMode.externalApplication);
+                            final webUri = Uri.parse(
+                              'https://play.google.com/store/apps/details?id=${info.packageName}',
+                            );
+                            await launchUrl(
+                              webUri,
+                              mode: LaunchMode.externalApplication,
+                            );
                           }
                         } catch (_) {}
                       }
@@ -419,15 +606,29 @@ class SettingsScreen extends StatelessWidget {
                     },
                   ),
                   ListTile(
-                    leading: _buildIconCircle(Icons.privacy_tip_outlined, Colors.grey, isDark),
-                    title: Text(privacyTitle, style: const TextStyle(fontWeight: FontWeight.w600)),
+                    leading: _buildIconCircle(
+                      Icons.privacy_tip_outlined,
+                      Colors.grey,
+                      isDark,
+                    ),
+                    title: Text(
+                      privacyTitle,
+                      style: const TextStyle(fontWeight: FontWeight.w600),
+                    ),
                     trailing: const Icon(Icons.open_in_new_rounded, size: 18),
                     onTap: () => _openUrl(AppConstants.privacyPolicyUrl),
                   ),
                   _buildDivider(isDark),
                   ListTile(
-                    leading: _buildIconCircle(Icons.description_outlined, Colors.grey, isDark),
-                    title: Text(termsTitle, style: const TextStyle(fontWeight: FontWeight.w600)),
+                    leading: _buildIconCircle(
+                      Icons.description_outlined,
+                      Colors.grey,
+                      isDark,
+                    ),
+                    title: Text(
+                      termsTitle,
+                      style: const TextStyle(fontWeight: FontWeight.w600),
+                    ),
                     trailing: const Icon(Icons.open_in_new_rounded, size: 18),
                     onTap: () => _openUrl(AppConstants.termsUrl),
                   ),
@@ -473,8 +674,12 @@ class SettingsScreen extends StatelessWidget {
                         'Sign out of ${auth.email ?? auth.displayName ?? 'your account'}',
                         style: const TextStyle(fontSize: 12),
                       ),
-                      trailing: const Icon(Icons.chevron_right_rounded, size: 20),
-                      onTap: () => _showLogoutConfirmDialog(context, auth!, isDark),
+                      trailing: const Icon(
+                        Icons.chevron_right_rounded,
+                        size: 20,
+                      ),
+                      onTap: () =>
+                          _showLogoutConfirmDialog(context, auth!, isDark),
                     ),
                     _buildDivider(isDark),
                     ListTile(
@@ -485,13 +690,20 @@ class SettingsScreen extends StatelessWidget {
                       ),
                       title: const Text(
                         'Delete Account',
-                        style: TextStyle(fontWeight: FontWeight.w600, color: Colors.redAccent),
+                        style: TextStyle(
+                          fontWeight: FontWeight.w600,
+                          color: Colors.redAccent,
+                        ),
                       ),
                       subtitle: const Text(
                         'Permanently delete account and cloud backup',
                         style: TextStyle(fontSize: 12, color: Colors.redAccent),
                       ),
-                      trailing: const Icon(Icons.chevron_right_rounded, size: 20, color: Colors.redAccent),
+                      trailing: const Icon(
+                        Icons.chevron_right_rounded,
+                        size: 20,
+                        color: Colors.redAccent,
+                      ),
                       onTap: () => _showDeleteAccountDialog(context, auth!),
                     ),
                   ],
@@ -557,13 +769,12 @@ class SettingsScreen extends StatelessWidget {
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(20),
           side: BorderSide(
-            color: isDark ? Colors.white.withAlpha(16) : Colors.black.withAlpha(10),
+            color: isDark
+                ? Colors.white.withAlpha(16)
+                : Colors.black.withAlpha(10),
           ),
         ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: children,
-        ),
+        child: Column(mainAxisSize: MainAxisSize.min, children: children),
       ),
     );
   }
@@ -596,11 +807,7 @@ class SettingsScreen extends StatelessWidget {
         decoration: const BoxDecoration(
           shape: BoxShape.circle,
           gradient: LinearGradient(
-            colors: [
-              Color(0xFF833AB4),
-              Color(0xFFFD1D1D),
-              Color(0xFFFCB045),
-            ],
+            colors: [Color(0xFF833AB4), Color(0xFFFD1D1D), Color(0xFFFCB045)],
             begin: Alignment.bottomLeft,
             end: Alignment.topRight,
           ),
@@ -615,19 +822,33 @@ class SettingsScreen extends StatelessWidget {
     return _buildIconCircle(link.resolvedIcon, link.resolvedColor, isDark);
   }
 
-  Widget _buildEyeCatchingDiscoverAppsCard(BuildContext context, bool isDark, FlavorConfig flavor) {
+  Widget _buildEyeCatchingDiscoverAppsCard(
+    BuildContext context,
+    bool isDark,
+    FlavorConfig flavor,
+  ) {
     return Container(
       decoration: BoxDecoration(
         gradient: LinearGradient(
           colors: isDark
-              ? [const Color(0xFF1E1035), const Color(0xFF2C1654), const Color(0xFF16082F)]
-              : [const Color(0xFF6C5CE7), const Color(0xFF5A49E0), const Color(0xFF4834D4)],
+              ? [
+                  const Color(0xFF1E1035),
+                  const Color(0xFF2C1654),
+                  const Color(0xFF16082F),
+                ]
+              : [
+                  const Color(0xFF6C5CE7),
+                  const Color(0xFF5A49E0),
+                  const Color(0xFF4834D4),
+                ],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
         borderRadius: BorderRadius.circular(24),
         border: Border.all(
-          color: isDark ? const Color(0xFF9D4EDD).withAlpha(100) : Colors.white.withAlpha(80),
+          color: isDark
+              ? const Color(0xFF9D4EDD).withAlpha(100)
+              : Colors.white.withAlpha(80),
           width: 1.5,
         ),
         boxShadow: [
@@ -644,10 +865,7 @@ class SettingsScreen extends StatelessWidget {
           borderRadius: BorderRadius.circular(24),
           onTap: () {
             HapticFeedback.mediumImpact();
-            Navigator.push(
-              context,
-              fadeThroughRoute(const MoreAppsScreen()),
-            );
+            Navigator.push(context, fadeThroughRoute(const MoreAppsScreen()));
           },
           child: Padding(
             padding: const EdgeInsets.all(18),
@@ -659,7 +877,10 @@ class SettingsScreen extends StatelessWidget {
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
                     Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4.5),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 4.5,
+                      ),
                       decoration: BoxDecoration(
                         color: Colors.white.withAlpha(35),
                         borderRadius: BorderRadius.circular(20),
@@ -668,7 +889,11 @@ class SettingsScreen extends StatelessWidget {
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: const [
-                          Icon(Icons.auto_awesome_rounded, color: Color(0xFFFFD700), size: 14),
+                          Icon(
+                            Icons.auto_awesome_rounded,
+                            color: Color(0xFFFFD700),
+                            size: 14,
+                          ),
                           SizedBox(width: 5),
                           Text(
                             'CROSS-GAME REWARDS',
@@ -683,7 +908,10 @@ class SettingsScreen extends StatelessWidget {
                       ),
                     ),
                     Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3.5),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 3.5,
+                      ),
                       decoration: BoxDecoration(
                         gradient: const LinearGradient(
                           colors: [Color(0xFFFF3366), Color(0xFFFF6B6B)],
@@ -752,17 +980,26 @@ class SettingsScreen extends StatelessWidget {
                           Positioned(
                             left: 0,
                             top: 4,
-                            child: _buildMiniAppIcon('assets/icons/cross_stitch.png', 42),
+                            child: _buildMiniAppIcon(
+                              'assets/icons/cross_stitch.png',
+                              42,
+                            ),
                           ),
                           Positioned(
                             left: 22,
                             top: 2,
-                            child: _buildMiniAppIcon('assets/icons/devotional.png', 44),
+                            child: _buildMiniAppIcon(
+                              'assets/icons/devotional.png',
+                              44,
+                            ),
                           ),
                           Positioned(
                             left: 44,
                             top: 0,
-                            child: _buildMiniAppIcon('assets/icons/anime.png', 46),
+                            child: _buildMiniAppIcon(
+                              'assets/icons/anime.png',
+                              46,
+                            ),
                           ),
                         ],
                       ),
@@ -773,7 +1010,10 @@ class SettingsScreen extends StatelessWidget {
 
                 // Action Bar
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 10,
+                  ),
                   decoration: BoxDecoration(
                     color: Colors.white.withAlpha(25),
                     borderRadius: BorderRadius.circular(14),
@@ -781,7 +1021,11 @@ class SettingsScreen extends StatelessWidget {
                   ),
                   child: Row(
                     children: [
-                      const Icon(Icons.grid_view_rounded, color: Colors.white, size: 17),
+                      const Icon(
+                        Icons.grid_view_rounded,
+                        color: Colors.white,
+                        size: 17,
+                      ),
                       const SizedBox(width: 8),
                       const Expanded(
                         child: Text(
@@ -841,7 +1085,11 @@ class SettingsScreen extends StatelessWidget {
           fit: BoxFit.cover,
           errorBuilder: (_, _, _) => Container(
             color: const Color(0xFF9D4EDD),
-            child: const Icon(Icons.apps_rounded, color: Colors.white, size: 18),
+            child: const Icon(
+              Icons.apps_rounded,
+              color: Colors.white,
+              size: 18,
+            ),
           ),
         ),
       ),
@@ -949,10 +1197,7 @@ class SettingsScreen extends StatelessWidget {
     }
   }
 
-  void _showAmbientPicker(
-    BuildContext context,
-    AppSettingsProvider settings,
-  ) {
+  void _showAmbientPicker(BuildContext context, AppSettingsProvider settings) {
     showDialog(
       context: context,
       builder: (dialogContext) {
@@ -974,7 +1219,9 @@ class SettingsScreen extends StatelessWidget {
               return ListTile(
                 title: Text(label),
                 leading: Icon(
-                  isSelected ? Icons.radio_button_checked : Icons.radio_button_off,
+                  isSelected
+                      ? Icons.radio_button_checked
+                      : Icons.radio_button_off,
                   color: isSelected ? AppStyle.primary : Colors.grey,
                 ),
                 onTap: () {
@@ -1122,12 +1369,17 @@ class SettingsScreen extends StatelessWidget {
                         style: TextStyle(
                           fontSize: 15.5,
                           fontWeight: FontWeight.w800,
-                          color: isDark ? Colors.white : const Color(0xFF1E1E2D),
+                          color: isDark
+                              ? Colors.white
+                              : const Color(0xFF1E1E2D),
                         ),
                       ),
                       const SizedBox(width: 8),
                       Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 6,
+                          vertical: 2,
+                        ),
                         decoration: BoxDecoration(
                           color: const Color(0xFFFFD700),
                           borderRadius: BorderRadius.circular(6),
@@ -1218,12 +1470,17 @@ class SettingsScreen extends StatelessWidget {
                             style: TextStyle(
                               fontSize: 15.5,
                               fontWeight: FontWeight.w800,
-                              color: isDark ? Colors.white : const Color(0xFF1E1E2D),
+                              color: isDark
+                                  ? Colors.white
+                                  : const Color(0xFF1E1E2D),
                             ),
                           ),
                           const SizedBox(width: 8),
                           Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 6,
+                              vertical: 2,
+                            ),
                             decoration: BoxDecoration(
                               color: const Color(0xFF9D4EDD),
                               borderRadius: BorderRadius.circular(6),
@@ -1261,9 +1518,14 @@ class SettingsScreen extends StatelessWidget {
               child: OutlinedButton.icon(
                 onPressed: _openManageSubscriptions,
                 icon: const Icon(Icons.open_in_new_rounded, size: 14),
-                label: const Text('Manage in Google Play', style: TextStyle(fontSize: 12.5)),
+                label: const Text(
+                  'Manage in Google Play',
+                  style: TextStyle(fontSize: 12.5),
+                ),
                 style: OutlinedButton.styleFrom(
-                  foregroundColor: isDark ? const Color(0xFFC77DFF) : const Color(0xFF7B2CBF),
+                  foregroundColor: isDark
+                      ? const Color(0xFFC77DFF)
+                      : const Color(0xFF7B2CBF),
                   side: BorderSide(
                     color: const Color(0xFF9D4EDD).withAlpha(100),
                   ),
@@ -1319,12 +1581,17 @@ class SettingsScreen extends StatelessWidget {
                         style: TextStyle(
                           fontSize: 15.5,
                           fontWeight: FontWeight.w800,
-                          color: isDark ? Colors.white : const Color(0xFF1E1E2D),
+                          color: isDark
+                              ? Colors.white
+                              : const Color(0xFF1E1E2D),
                         ),
                       ),
                       const SizedBox(width: 8),
                       Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 6,
+                          vertical: 2,
+                        ),
                         decoration: BoxDecoration(
                           color: const Color(0xFF10B981),
                           borderRadius: BorderRadius.circular(6),
@@ -1371,7 +1638,12 @@ class SettingsScreen extends StatelessWidget {
     }
   }
 
-  Widget _buildAccountCard(BuildContext context, bool isDark, FlavorConfig flavor, [AuthProvider? authParam]) {
+  Widget _buildAccountCard(
+    BuildContext context,
+    bool isDark,
+    FlavorConfig flavor, [
+    AuthProvider? authParam,
+  ]) {
     AuthProvider? auth = authParam;
     if (auth == null) {
       try {
@@ -1386,272 +1658,306 @@ class SettingsScreen extends StatelessWidget {
     final authProvider = auth;
 
     final cardBg = isDark ? const Color(0xFF1E1E2E) : Colors.white;
-    final borderColor = isDark ? Colors.white.withAlpha(20) : Colors.black.withAlpha(15);
+    final borderColor = isDark
+        ? Colors.white.withAlpha(20)
+        : Colors.black.withAlpha(15);
     final textColor = isDark ? Colors.white : const Color(0xFF22223B);
     final subtextColor = isDark ? Colors.white70 : Colors.black54;
 
     if (authProvider.isAuthenticated) {
-          final user = authProvider.user;
-          final rawName = user?.displayName?.trim();
-          final emailPrefix = (user?.email?.split('@').first ?? '').trim();
-          final displayName = (rawName != null && rawName.isNotEmpty)
-              ? rawName
-              : (emailPrefix.isNotEmpty ? emailPrefix : 'Player');
-          final email = user?.email ?? '';
+      final user = authProvider.user;
+      final rawName = user?.displayName?.trim();
+      final emailPrefix = (user?.email?.split('@').first ?? '').trim();
+      final displayName = (rawName != null && rawName.isNotEmpty)
+          ? rawName
+          : (emailPrefix.isNotEmpty ? emailPrefix : 'Player');
+      final email = user?.email ?? '';
 
-          return Container(
-            decoration: BoxDecoration(
-              color: cardBg,
-              borderRadius: BorderRadius.circular(18),
-              border: Border.all(color: borderColor),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withAlpha(isDark ? 30 : 10),
-                  blurRadius: 10,
-                  offset: const Offset(0, 3),
+      return Container(
+        decoration: BoxDecoration(
+          color: cardBg,
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(color: borderColor),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withAlpha(isDark ? 30 : 10),
+              blurRadius: 10,
+              offset: const Offset(0, 3),
+            ),
+          ],
+        ),
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                CircleAvatar(
+                  radius: 24,
+                  backgroundColor: flavor.primary.withAlpha(40),
+                  backgroundImage:
+                      (authProvider.photoUrl != null &&
+                          authProvider.photoUrl!.isNotEmpty)
+                      ? NetworkImage(authProvider.photoUrl!)
+                      : null,
+                  child:
+                      (authProvider.photoUrl == null ||
+                          authProvider.photoUrl!.isEmpty)
+                      ? Text(
+                          displayName.isNotEmpty
+                              ? displayName.substring(0, 1).toUpperCase()
+                              : 'P',
+                          style: TextStyle(
+                            fontSize: 18,
+                            fontWeight: FontWeight.bold,
+                            color: flavor.primary,
+                          ),
+                        )
+                      : null,
+                ),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Flexible(
+                            child: Text(
+                              displayName,
+                              style: TextStyle(
+                                fontSize: 16,
+                                fontWeight: FontWeight.bold,
+                                color: textColor,
+                              ),
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                          const SizedBox(width: 6),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 6,
+                              vertical: 2,
+                            ),
+                            decoration: BoxDecoration(
+                              color: Colors.green.withAlpha(35),
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                            child: const Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(
+                                  Icons.cloud_done_rounded,
+                                  color: Colors.green,
+                                  size: 12,
+                                ),
+                                SizedBox(width: 3),
+                                Text(
+                                  'Synced',
+                                  style: TextStyle(
+                                    color: Colors.green,
+                                    fontSize: 10,
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                      if (email.isNotEmpty) ...[
+                        const SizedBox(height: 2),
+                        Text(
+                          email,
+                          style: TextStyle(fontSize: 12, color: subtextColor),
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ],
+                    ],
+                  ),
                 ),
               ],
             ),
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    CircleAvatar(
-                      radius: 24,
-                      backgroundColor: flavor.primary.withAlpha(40),
-                      backgroundImage: (authProvider.photoUrl != null && authProvider.photoUrl!.isNotEmpty)
-                          ? NetworkImage(authProvider.photoUrl!)
-                          : null,
-                      child: (authProvider.photoUrl == null || authProvider.photoUrl!.isEmpty)
-                          ? Text(
-                              displayName.isNotEmpty ? displayName.substring(0, 1).toUpperCase() : 'P',
-                              style: TextStyle(
-                                fontSize: 18,
-                                fontWeight: FontWeight.bold,
-                                color: flavor.primary,
-                              ),
-                            )
-                          : null,
-                    ),
-                    const SizedBox(width: 14),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            children: [
-                              Flexible(
-                                child: Text(
-                                  displayName,
-                                  style: TextStyle(
-                                    fontSize: 16,
-                                    fontWeight: FontWeight.bold,
-                                    color: textColor,
-                                  ),
-                                  overflow: TextOverflow.ellipsis,
-                                ),
-                              ),
-                              const SizedBox(width: 6),
-                              Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                                decoration: BoxDecoration(
-                                  color: Colors.green.withAlpha(35),
-                                  borderRadius: BorderRadius.circular(8),
-                                ),
-                                child: const Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    Icon(Icons.cloud_done_rounded, color: Colors.green, size: 12),
-                                    SizedBox(width: 3),
-                                    Text(
-                                      'Synced',
-                                      style: TextStyle(
-                                        color: Colors.green,
-                                        fontSize: 10,
-                                        fontWeight: FontWeight.bold,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ],
-                          ),
-                          if (email.isNotEmpty) ...[
-                            const SizedBox(height: 2),
-                            Text(
-                              email,
-                              style: TextStyle(fontSize: 12, color: subtextColor),
-                              overflow: TextOverflow.ellipsis,
+            const SizedBox(height: 14),
+            Divider(height: 1, color: borderColor),
+            const SizedBox(height: 8),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton.icon(
+                icon: authProvider.isSyncing
+                    ? const SizedBox(
+                        width: 14,
+                        height: 14,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : Icon(Icons.sync_rounded, size: 16, color: flavor.primary),
+                label: Text(
+                  authProvider.isSyncing ? 'Syncing...' : 'Sync Now',
+                  style: TextStyle(
+                    fontSize: 13,
+                    color: flavor.primary,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                onPressed: authProvider.isSyncing
+                    ? null
+                    : () async {
+                        final messenger = ScaffoldMessenger.of(context);
+                        final settings = context.read<AppSettingsProvider>();
+                        final gallery = context.read<GalleryProvider>();
+                        final res = await authProvider.syncCloudData(
+                          settings: settings,
+                          gallery: gallery,
+                        );
+                        if (res != null && res.success) {
+                          messenger.showSnackBar(
+                            const SnackBar(
+                              content: Text('Cloud sync completed! ✨'),
+                              duration: Duration(seconds: 2),
                             ),
-                          ],
-                        ],
+                          );
+                        }
+                      },
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
+    // Guest / Not signed in
+    return Container(
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          colors: isDark
+              ? [const Color(0xFF1E1E2E), const Color(0xFF26243A)]
+              : [Colors.white, const Color(0xFFF3F2FD)],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: borderColor),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withAlpha(isDark ? 30 : 10),
+            blurRadius: 10,
+            offset: const Offset(0, 3),
+          ),
+        ],
+      ),
+      padding: const EdgeInsets.all(18),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(10),
+                decoration: BoxDecoration(
+                  color: flavor.primary.withAlpha(isDark ? 40 : 25),
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(
+                  Icons.cloud_sync_rounded,
+                  color: flavor.primary,
+                  size: 22,
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Cloud Save & Backup',
+                      style: TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.bold,
+                        color: textColor,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      'Playing as Guest',
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                        color: isDark
+                            ? Colors.amberAccent
+                            : Colors.orange.shade800,
                       ),
                     ),
                   ],
                 ),
-                const SizedBox(height: 14),
-                Divider(height: 1, color: borderColor),
-                const SizedBox(height: 8),
-                Align(
-                  alignment: Alignment.centerLeft,
-                  child: TextButton.icon(
-                    icon: authProvider.isSyncing
-                        ? const SizedBox(
-                            width: 14,
-                            height: 14,
-                            child: CircularProgressIndicator(strokeWidth: 2),
-                          )
-                        : Icon(Icons.sync_rounded, size: 16, color: flavor.primary),
-                    label: Text(
-                      authProvider.isSyncing ? 'Syncing...' : 'Sync Now',
-                      style: TextStyle(fontSize: 13, color: flavor.primary, fontWeight: FontWeight.w600),
-                    ),
-                    onPressed: authProvider.isSyncing
-                        ? null
-                        : () async {
-                            final messenger = ScaffoldMessenger.of(context);
-                            final settings = context.read<AppSettingsProvider>();
-                            final gallery = context.read<GalleryProvider>();
-                            final res = await authProvider.syncCloudData(settings: settings, gallery: gallery);
-                            if (res != null && res.success) {
-                              messenger.showSnackBar(
-                                const SnackBar(
-                                  content: Text('Cloud sync completed! ✨'),
-                                  duration: Duration(seconds: 2),
-                                ),
-                              );
-                            }
-                          },
-                  ),
-                ),
-              ],
-            ),
-          );
-        }
-
-        // Guest / Not signed in
-        return Container(
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-              colors: isDark
-                  ? [const Color(0xFF1E1E2E), const Color(0xFF26243A)]
-                  : [Colors.white, const Color(0xFFF3F2FD)],
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-            ),
-            borderRadius: BorderRadius.circular(18),
-            border: Border.all(color: borderColor),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withAlpha(isDark ? 30 : 10),
-                blurRadius: 10,
-                offset: const Offset(0, 3),
               ),
             ],
           ),
-          padding: const EdgeInsets.all(18),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Row(
-                children: [
-                  Container(
-                    padding: const EdgeInsets.all(10),
-                    decoration: BoxDecoration(
-                      color: flavor.primary.withAlpha(isDark ? 40 : 25),
-                      shape: BoxShape.circle,
-                    ),
-                    child: Icon(Icons.cloud_sync_rounded, color: flavor.primary, size: 22),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'Cloud Save & Backup',
-                          style: TextStyle(
-                            fontSize: 16,
-                            fontWeight: FontWeight.bold,
-                            color: textColor,
-                          ),
-                        ),
-                        const SizedBox(height: 2),
-                        Text(
-                          'Playing as Guest',
-                          style: TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w600,
-                            color: isDark ? Colors.amberAccent : Colors.orange.shade800,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 10),
-              Text(
-                'Back up your earned diamonds, artwork unlocks, and stats across devices safely.',
-                style: TextStyle(fontSize: 12.5, color: subtextColor, height: 1.3),
-              ),
-              if (authProvider.errorMessage != null) ...[
-                const SizedBox(height: 10),
-                Text(
-                  authProvider.errorMessage!,
-                  style: const TextStyle(color: Colors.redAccent, fontSize: 12),
-                ),
-              ],
-              const SizedBox(height: 14),
-              ElevatedButton.icon(
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: isDark ? Colors.white : const Color(0xFF1F1F1F),
-                  foregroundColor: isDark ? Colors.black87 : Colors.white,
-                  padding: const EdgeInsets.symmetric(vertical: 12),
-                  elevation: 0,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                ),
-                icon: authProvider.isLoading
-                    ? const SizedBox(
-                        width: 18,
-                        height: 18,
-                        child: CircularProgressIndicator(strokeWidth: 2),
-                      )
-                    : const Icon(Icons.g_mobiledata_rounded, size: 26, color: Colors.blueAccent),
-                label: Text(
-                  authProvider.isLoading ? 'Connecting...' : 'Sign In with Google',
-                  style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
-                ),
-                onPressed: authProvider.isLoading
-                    ? null
-                    : () {
-                        final settings = context.read<AppSettingsProvider>();
-                        final gallery = context.read<GalleryProvider>();
-                        authProvider.signInWithGoogle(settings: settings, gallery: gallery);
-                      },
-              ),
-              const SizedBox(height: 4),
-              Center(
-                child: TextButton(
-                  onPressed: () => EmailAuthSheet.show(context),
-                  child: Text(
-                    'Or use Email & Password',
-                    style: TextStyle(
-                      fontSize: 12,
-                      color: flavor.primary,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                ),
-              ),
-            ],
+          const SizedBox(height: 10),
+          Text(
+            'Back up your earned diamonds, artwork unlocks, and stats across devices safely.',
+            style: TextStyle(fontSize: 12.5, color: subtextColor, height: 1.3),
           ),
-        );
-
+          if (authProvider.errorMessage != null) ...[
+            const SizedBox(height: 10),
+            Text(
+              authProvider.errorMessage!,
+              style: const TextStyle(color: Colors.redAccent, fontSize: 12),
+            ),
+          ],
+          const SizedBox(height: 14),
+          ElevatedButton.icon(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: isDark ? Colors.white : const Color(0xFF1F1F1F),
+              foregroundColor: isDark ? Colors.black87 : Colors.white,
+              padding: const EdgeInsets.symmetric(vertical: 12),
+              elevation: 0,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(12),
+              ),
+            ),
+            icon: authProvider.isLoading
+                ? const SizedBox(
+                    width: 18,
+                    height: 18,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : const Icon(
+                    Icons.g_mobiledata_rounded,
+                    size: 26,
+                    color: Colors.blueAccent,
+                  ),
+            label: Text(
+              authProvider.isLoading ? 'Connecting...' : 'Sign In with Google',
+              style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+            ),
+            onPressed: authProvider.isLoading
+                ? null
+                : () {
+                    final settings = context.read<AppSettingsProvider>();
+                    final gallery = context.read<GalleryProvider>();
+                    authProvider.signInWithGoogle(
+                      settings: settings,
+                      gallery: gallery,
+                    );
+                  },
+          ),
+          const SizedBox(height: 4),
+          Center(
+            child: TextButton(
+              onPressed: () => EmailAuthSheet.show(context),
+              child: Text(
+                'Or use Email & Password',
+                style: TextStyle(
+                  fontSize: 12,
+                  color: flavor.primary,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
   }
 
   void _showDeleteAccountDialog(BuildContext context, AuthProvider auth) {
@@ -1703,7 +2009,9 @@ class SettingsScreen extends StatelessWidget {
                 child: OutlinedButton(
                   onPressed: () => Navigator.pop(dialogCtx),
                   style: OutlinedButton.styleFrom(
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
                     padding: const EdgeInsets.symmetric(vertical: 12),
                   ),
                   child: const Text('Cancel'),
@@ -1720,14 +2028,19 @@ class SettingsScreen extends StatelessWidget {
                       if (success) {
                         messenger.showSnackBar(
                           const SnackBar(
-                            content: Text('Your account and cloud data have been deleted.'),
+                            content: Text(
+                              'Your account and cloud data have been deleted.',
+                            ),
                             duration: Duration(seconds: 3),
                           ),
                         );
                       } else {
                         messenger.showSnackBar(
                           SnackBar(
-                            content: Text(auth.errorMessage ?? 'Failed to delete account. Please try signing in again first.'),
+                            content: Text(
+                              auth.errorMessage ??
+                                  'Failed to delete account. Please try signing in again first.',
+                            ),
                             backgroundColor: Colors.redAccent,
                           ),
                         );
@@ -1737,7 +2050,9 @@ class SettingsScreen extends StatelessWidget {
                   style: ElevatedButton.styleFrom(
                     backgroundColor: Colors.redAccent,
                     foregroundColor: Colors.white,
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
                     padding: const EdgeInsets.symmetric(vertical: 12),
                   ),
                   child: const Text(
@@ -1753,7 +2068,11 @@ class SettingsScreen extends StatelessWidget {
     );
   }
 
-  void _showLogoutConfirmDialog(BuildContext context, AuthProvider auth, bool isDark) {
+  void _showLogoutConfirmDialog(
+    BuildContext context,
+    AuthProvider auth,
+    bool isDark,
+  ) {
     HapticFeedback.mediumImpact();
     showDialog(
       context: context,
@@ -1791,7 +2110,9 @@ class SettingsScreen extends StatelessWidget {
                 child: OutlinedButton(
                   onPressed: () => Navigator.pop(dialogCtx),
                   style: OutlinedButton.styleFrom(
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
                     padding: const EdgeInsets.symmetric(vertical: 12),
                   ),
                   child: const Text('Cancel'),
@@ -1814,9 +2135,13 @@ class SettingsScreen extends StatelessWidget {
                     }
                   },
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: isDark ? const Color(0xFF2E2B45) : const Color(0xFF1E1E2D),
+                    backgroundColor: isDark
+                        ? const Color(0xFF2E2B45)
+                        : const Color(0xFF1E1E2D),
                     foregroundColor: Colors.white,
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
                     padding: const EdgeInsets.symmetric(vertical: 12),
                   ),
                   child: const Text(

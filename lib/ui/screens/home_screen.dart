@@ -275,40 +275,83 @@ class _HomeScreenState extends State<HomeScreen> {
                 const SliverToBoxAdapter(
                   child: InAppUpdateCard(),
                 ),
-                if (gallery.dailyArt != null)
+                if (gallery.dailyArt != null || gallery.inProgressArts.isNotEmpty)
                   SliverPadding(
-                    padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
-                    sliver: SliverToBoxAdapter(
-                      child: _DailyPixelBanner(
-                        gallery: gallery,
-                        onPlay: () {
-                          AnalyticsService().logDailyPixelTapped(
-                            artId: gallery.dailyArt!.id,
-                            title: gallery.dailyArt!.name,
-                            completedToday: gallery.dailyCompletedToday,
-                          );
-                          _openColoring(context, gallery.dailyArt!);
-                        },
-                        showBonusClaim: _canEarnDiamondsViaAd &&
-                            !settings.dailyStreakBonusClaimedToday,
-                        bonusAmount: RemoteConfigService().dailyStreakAdBonus,
-                        onClaimBonus: _claimDailyStreakBonus,
-                      ),
+                    padding: EdgeInsets.fromLTRB(
+                      Responsive.isExpanded(context) ? 24 : 16,
+                      12,
+                      Responsive.isExpanded(context) ? 24 : 16,
+                      0,
                     ),
-                  ),
-                if (gallery.inProgressArts.isNotEmpty)
-                  SliverPadding(
-                    padding: const EdgeInsets.fromLTRB(0, 20, 0, 0),
                     sliver: SliverToBoxAdapter(
-                      child: _ContinueRow(
-                        gallery: gallery,
-                        onOpen: (art) {
-                          AnalyticsService().logContinueRowTapped(
-                            artId: art.id,
-                            title: art.name,
-                            progressPct: gallery.artProgressPercent(art),
+                      child: Builder(
+                        builder: (context) {
+                          final dailyBanner = gallery.dailyArt == null
+                              ? null
+                              : _DailyPixelBanner(
+                                  gallery: gallery,
+                                  onPlay: () {
+                                    AnalyticsService().logDailyPixelTapped(
+                                      artId: gallery.dailyArt!.id,
+                                      title: gallery.dailyArt!.name,
+                                      completedToday: gallery.dailyCompletedToday,
+                                    );
+                                    _openColoring(context, gallery.dailyArt!);
+                                  },
+                                  showBonusClaim: _canEarnDiamondsViaAd &&
+                                      !settings.dailyStreakBonusClaimedToday,
+                                  bonusAmount:
+                                      RemoteConfigService().dailyStreakAdBonus,
+                                  onClaimBonus: _claimDailyStreakBonus,
+                                );
+                          final continueRow = gallery.inProgressArts.isEmpty
+                              ? null
+                              : _ContinueRow(
+                                  gallery: gallery,
+                                  onOpen: (art) {
+                                    AnalyticsService().logContinueRowTapped(
+                                      artId: art.id,
+                                      title: art.name,
+                                      progressPct:
+                                          gallery.artProgressPercent(art),
+                                    );
+                                    _openColoring(context, art);
+                                  },
+                                );
+
+                          if (Responsive.isExpanded(context)) {
+                            if (dailyBanner != null && continueRow != null) {
+                              return Row(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Expanded(flex: 5, child: dailyBanner),
+                                  const SizedBox(width: 16),
+                                  Expanded(flex: 6, child: continueRow),
+                                ],
+                              );
+                            }
+                            if (dailyBanner != null) {
+                              return Align(
+                                alignment: Alignment.centerLeft,
+                                child: ConstrainedBox(
+                                  constraints:
+                                      const BoxConstraints(maxWidth: 760),
+                                  child: dailyBanner,
+                                ),
+                              );
+                            }
+                            return continueRow!;
+                          }
+
+                          return Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              ?dailyBanner,
+                              if (dailyBanner != null && continueRow != null)
+                                const SizedBox(height: 16),
+                              ?continueRow,
+                            ],
                           );
-                          _openColoring(context, art);
                         },
                       ),
                     ),
@@ -1059,7 +1102,105 @@ class _HomeScreenState extends State<HomeScreen> {
     AppSettingsProvider settings,
   ) {
     final topPadding = MediaQuery.of(context).padding.top;
-    final headerHeight = topPadding + 192.0;
+    final isExpanded = Responsive.isExpanded(context);
+    final headerHeight = topPadding + (isExpanded ? 132.0 : 192.0);
+
+    Widget buildSearchField() {
+      return Container(
+        height: 40,
+        decoration: BoxDecoration(
+          color: Colors.white.withAlpha(40),
+          borderRadius: BorderRadius.circular(14),
+        ),
+        child: Builder(
+          builder: (context) {
+            if (_searchController.text != gallery.searchQuery) {
+              _searchController.text = gallery.searchQuery;
+            }
+            return TextField(
+              controller: _searchController,
+              onChanged: (val) => gallery.setSearchQuery(val),
+              style: const TextStyle(
+                color: Colors.white,
+                fontSize: 14,
+              ),
+              decoration: InputDecoration(
+                hintText: AppLocalizations.of(context)?.searchHint ??
+                    'Search artworks...',
+                hintStyle: TextStyle(
+                  color: Colors.white.withAlpha(160),
+                  fontSize: 13,
+                ),
+                prefixIcon: const Icon(
+                  Icons.search,
+                  color: Colors.white70,
+                  size: 20,
+                ),
+                suffixIcon: gallery.searchQuery.isNotEmpty
+                    ? IconButton(
+                        icon: const Icon(
+                          Icons.close,
+                          color: Colors.white70,
+                          size: 18,
+                        ),
+                        onPressed: () {
+                          _searchController.clear();
+                          gallery.setSearchQuery('');
+                        },
+                      )
+                    : null,
+                border: InputBorder.none,
+                contentPadding: const EdgeInsets.symmetric(vertical: 10),
+              ),
+            );
+          },
+        ),
+      );
+    }
+
+    Widget buildSortButton() {
+      return Container(
+        height: 40,
+        padding: const EdgeInsets.symmetric(horizontal: 12),
+        decoration: BoxDecoration(
+          color: Colors.white.withAlpha(40),
+          borderRadius: BorderRadius.circular(14),
+        ),
+        child: DropdownButtonHideUnderline(
+          child: Theme(
+            data: Theme.of(context).copyWith(canvasColor: AppStyle.primary),
+            child: DropdownButton<String>(
+              value: gallery.sortBy,
+              icon: const Icon(Icons.sort, color: Colors.white, size: 20),
+              style: const TextStyle(
+                color: Colors.white,
+                fontSize: 13,
+                fontWeight: FontWeight.bold,
+              ),
+              onChanged: (val) {
+                if (val != null) gallery.setSortBy(val);
+              },
+              items: const [
+                DropdownMenuItem(value: 'Default', child: Text('Sort: Default')),
+                DropdownMenuItem(
+                  value: 'Difficulty (Easy)',
+                  child: Text('Easy First'),
+                ),
+                DropdownMenuItem(
+                  value: 'Difficulty (Hard)',
+                  child: Text('Hard First'),
+                ),
+                DropdownMenuItem(value: 'Colors (Few)', child: Text('Few Colors')),
+                DropdownMenuItem(
+                  value: 'Colors (Many)',
+                  child: Text('Many Colors'),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
 
     return SliverAppBar(
       expandedHeight: headerHeight,
@@ -1094,8 +1235,8 @@ class _HomeScreenState extends State<HomeScreen> {
               Padding(
                 padding: EdgeInsets.only(
                   top: topPadding + 12,
-                  left: 20,
-                  right: 20,
+                  left: isExpanded ? 24 : 20,
+                  right: isExpanded ? 24 : 20,
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -1152,123 +1293,32 @@ class _HomeScreenState extends State<HomeScreen> {
                             ],
                           ),
                         ),
+                        if (isExpanded) ...[
+                          SizedBox(width: 300, child: buildSearchField()),
+                          const SizedBox(width: 10),
+                          buildSortButton(),
+                          const SizedBox(width: 10),
+                        ],
                         _HeaderActionButtons(settings: settings),
                       ],
                     ),
                     const SizedBox(height: 10),
-                    _buildPlayerStrip(context, gallery, settings),
-                    const SizedBox(height: 10),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: Container(
-                            height: 40,
-                            decoration: BoxDecoration(
-                              color: Colors.white.withAlpha(40),
-                              borderRadius: BorderRadius.circular(14),
-                            ),
-                            child: Builder(
-                              builder: (context) {
-                                if (_searchController.text != gallery.searchQuery) {
-                                  _searchController.text = gallery.searchQuery;
-                                }
-                                return TextField(
-                                  controller: _searchController,
-                                  onChanged: (val) => gallery.setSearchQuery(val),
-                                  style: const TextStyle(
-                                    color: Colors.white,
-                                    fontSize: 14,
-                                  ),
-                                  decoration: InputDecoration(
-                                    hintText: AppLocalizations.of(context)?.searchHint ?? 'Search artworks...',
-                                    hintStyle: TextStyle(
-                                      color: Colors.white.withAlpha(160),
-                                      fontSize: 13,
-                                    ),
-                                    prefixIcon: const Icon(
-                                      Icons.search,
-                                      color: Colors.white70,
-                                      size: 20,
-                                    ),
-                                    suffixIcon: gallery.searchQuery.isNotEmpty
-                                        ? IconButton(
-                                            icon: const Icon(
-                                              Icons.close,
-                                              color: Colors.white70,
-                                              size: 18,
-                                            ),
-                                            onPressed: () {
-                                              _searchController.clear();
-                                              gallery.setSearchQuery('');
-                                            },
-                                          )
-                                        : null,
-                                    border: InputBorder.none,
-                                    contentPadding: const EdgeInsets.symmetric(
-                                      vertical: 10,
-                                    ),
-                                  ),
-                                );
-                              },
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: 10),
-                        Container(
-                          height: 40,
-                          padding: const EdgeInsets.symmetric(horizontal: 12),
-                          decoration: BoxDecoration(
-                            color: Colors.white.withAlpha(40),
-                            borderRadius: BorderRadius.circular(14),
-                          ),
-                          child: DropdownButtonHideUnderline(
-                            child: Theme(
-                              data: Theme.of(
-                                context,
-                              ).copyWith(canvasColor: AppStyle.primary),
-                              child: DropdownButton<String>(
-                                value: gallery.sortBy,
-                                icon: const Icon(
-                                  Icons.sort,
-                                  color: Colors.white,
-                                  size: 20,
-                                ),
-                                style: const TextStyle(
-                                  color: Colors.white,
-                                  fontSize: 13,
-                                  fontWeight: FontWeight.bold,
-                                ),
-                                onChanged: (val) {
-                                  if (val != null) gallery.setSortBy(val);
-                                },
-                                items: const [
-                                  DropdownMenuItem(
-                                    value: 'Default',
-                                    child: Text('Sort: Default'),
-                                  ),
-                                  DropdownMenuItem(
-                                    value: 'Difficulty (Easy)',
-                                    child: Text('Easy First'),
-                                  ),
-                                  DropdownMenuItem(
-                                    value: 'Difficulty (Hard)',
-                                    child: Text('Hard First'),
-                                  ),
-                                  DropdownMenuItem(
-                                    value: 'Colors (Few)',
-                                    child: Text('Few Colors'),
-                                  ),
-                                  DropdownMenuItem(
-                                    value: 'Colors (Many)',
-                                    child: Text('Many Colors'),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
+                    if (isExpanded)
+                      ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 640),
+                        child: _buildPlayerStrip(context, gallery, settings),
+                      )
+                    else ...[
+                      _buildPlayerStrip(context, gallery, settings),
+                      const SizedBox(height: 10),
+                      Row(
+                        children: [
+                          Expanded(child: buildSearchField()),
+                          const SizedBox(width: 10),
+                          buildSortButton(),
+                        ],
+                      ),
+                    ],
                   ],
                 ),
               ),
@@ -4378,10 +4428,12 @@ class _ArtworkShelf extends StatelessWidget {
           ),
         ),
         SizedBox(
-          height: 195,
+          height: Responsive.isExpanded(context) ? 220 : 195,
           child: ListView.builder(
             scrollDirection: Axis.horizontal,
-            padding: const EdgeInsets.symmetric(horizontal: 16),
+            padding: EdgeInsets.symmetric(
+              horizontal: Responsive.isExpanded(context) ? 24 : 16,
+            ),
             itemCount: items.length,
             itemBuilder: (context, index) {
               final art = items[index];
@@ -4430,7 +4482,7 @@ class _ShelfArtworkCard extends StatelessWidget {
       child: PressableScale(
         onTap: onTap,
         child: Container(
-          width: 135,
+          width: Responsive.isExpanded(context) ? 158 : 135,
           margin: const EdgeInsets.symmetric(horizontal: 5, vertical: 4),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(18),

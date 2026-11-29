@@ -61,4 +61,8 @@
 -keep class com.llfbandit.app_links.** { *; }
 -dontwarn com.llfbandit.app_links.**
 
+# AdMob Unity Ads Mediation
+-keep class com.google.ads.mediation.unity.** { *; }
+-dontwarn com.unity3d.**
+
 
