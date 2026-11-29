@@ -9,12 +9,14 @@ class NumberPalette extends StatefulWidget {
   final ColoringProvider provider;
   final void Function(int number)? onNumberTapped;
   final void Function(int number)? onNumberReTapped;
+  final int gridColumns;
 
   const NumberPalette({
     super.key,
     required this.provider,
     this.onNumberTapped,
     this.onNumberReTapped,
+    this.gridColumns = 0,
   });
 
   @override
@@ -59,12 +61,22 @@ class _NumberPaletteState extends State<NumberPalette> {
     _lastSelected = selected;
     final index = numbers.indexOf(selected);
     if (index < 0 || !_scrollController.hasClients) return;
-    const itemExtent = 52.0; // chip width (44 selected / 40 unselected) + margins
     final viewport = _scrollController.position.viewportDimension;
-    final target = (index * itemExtent - (viewport - itemExtent) / 2).clamp(
-      0.0,
-      _scrollController.position.maxScrollExtent,
-    );
+    final double target;
+    if (widget.gridColumns > 0) {
+      const rowExtent = 60.0;
+      final row = index ~/ widget.gridColumns;
+      target = (row * rowExtent - (viewport - rowExtent) / 2).clamp(
+        0.0,
+        _scrollController.position.maxScrollExtent,
+      );
+    } else {
+      const itemExtent = 52.0; // chip width (44 selected / 40 unselected) + margins
+      target = (index * itemExtent - (viewport - itemExtent) / 2).clamp(
+        0.0,
+        _scrollController.position.maxScrollExtent,
+      );
+    }
     _scrollController.animateTo(
       target,
       duration: const Duration(milliseconds: 300),
@@ -106,6 +118,139 @@ class _NumberPaletteState extends State<NumberPalette> {
       if (mounted) _followSelection(numbers, provider.selectedNumber);
     });
 
+    Widget buildChip(int index) {
+      final number = numbers[index];
+      final color =
+          art.colorForNumber(number) ?? AppStyle.numberToColor(number);
+      final isSelected = provider.selectedNumber == number;
+      final fillPercent = provider.fillPercentForNumber(number);
+      final isCompleted = fillPercent >= 1.0;
+
+      final chipSize = isSelected ? 44.0 : 40.0;
+
+      Widget chip = Container(
+        width: chipSize,
+        height: chipSize,
+        decoration: BoxDecoration(
+          color: color,
+          shape: BoxShape.circle,
+          boxShadow: [
+            BoxShadow(
+              color: isSelected
+                  ? color.withAlpha(90)
+                  : Colors.black.withAlpha(15),
+              blurRadius: isSelected ? 6 : 3,
+              offset: const Offset(0, 2),
+            ),
+          ],
+        ),
+        child: Center(
+          child: isCompleted
+              ? TweenAnimationBuilder<double>(
+                  tween: Tween(begin: 0.2, end: 1.0),
+                  duration: const Duration(milliseconds: 320),
+                  curve: Curves.elasticOut,
+                  builder: (context, scale, child) => Transform.scale(
+                    scale: scale,
+                    child: child,
+                  ),
+                  child: Icon(
+                    Icons.check_rounded,
+                    color: _textColorForBg(color),
+                    size: 22,
+                  ),
+                )
+              : Text(
+                  '$number',
+                  style: TextStyle(
+                    color: _textColorForBg(color),
+                    fontSize: isSelected ? 18 : 16,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+        ),
+      );
+
+      // Progress ring on chips: green for selected
+      chip = CustomPaint(
+        painter: ProgressRingPainter(
+          progress: fillPercent.clamp(0.0, 1.0),
+          strokeWidth: isSelected ? 3.0 : 1.5,
+          progressColor: isSelected
+              ? const Color(0xFF4CAF50)
+              : Colors.white.withAlpha(160),
+          backgroundColor: isSelected
+              ? const Color(0xFFE0E0E0)
+              : Colors.white.withAlpha(40),
+        ),
+        child: Padding(
+          padding: const EdgeInsets.all(4.0),
+          child: chip,
+        ),
+      );
+
+      if (_celebrating.containsKey(number)) {
+        chip = TweenAnimationBuilder<double>(
+          tween: Tween(begin: 0.0, end: 1.0),
+          duration: const Duration(milliseconds: _celebrationMs),
+          builder: (context, t, child) => Stack(
+            alignment: Alignment.center,
+            clipBehavior: Clip.none,
+            children: [
+              CustomPaint(
+                size: Size(chipSize, chipSize),
+                painter: _ChipBurstPainter(progress: t, baseColor: color),
+              ),
+              Transform.scale(
+                scale: _celebrationScale(t),
+                child: child,
+              ),
+            ],
+          ),
+          child: chip,
+        );
+      }
+
+      return GestureDetector(
+        onTap: () {
+          HapticFeedback.selectionClick();
+          if (provider.selectedNumber == number) {
+            widget.onNumberReTapped?.call(number);
+          } else {
+            provider.selectNumber(number);
+            widget.onNumberTapped?.call(number);
+          }
+        },
+        child: Center(
+          child: Padding(
+            padding: widget.gridColumns > 0
+                ? EdgeInsets.zero
+                : EdgeInsets.only(
+                    left: index == 0 ? 8.0 : 4.0,
+                    right: index == numbers.length - 1 ? 8.0 : 4.0,
+                  ),
+            child: chip,
+          ),
+        ),
+      );
+    }
+
+    if (widget.gridColumns > 0) {
+      return GridView.builder(
+        controller: _scrollController,
+        physics: const BouncingScrollPhysics(),
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+        gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+          crossAxisCount: widget.gridColumns,
+          mainAxisSpacing: 8,
+          crossAxisSpacing: 6,
+          childAspectRatio: 1.0,
+        ),
+        itemCount: numbers.length,
+        itemBuilder: (context, index) => buildChip(index),
+      );
+    }
+
     return SizedBox(
       height: 56,
       child: ListView.builder(
@@ -113,120 +258,7 @@ class _NumberPaletteState extends State<NumberPalette> {
         scrollDirection: Axis.horizontal,
         physics: const BouncingScrollPhysics(),
         itemCount: numbers.length,
-        itemBuilder: (context, index) {
-          final number = numbers[index];
-          final color =
-              art.colorForNumber(number) ?? AppStyle.numberToColor(number);
-          final isSelected = provider.selectedNumber == number;
-          final fillPercent = provider.fillPercentForNumber(number);
-          final isCompleted = fillPercent >= 1.0;
-
-          final chipSize = isSelected ? 44.0 : 40.0;
-
-          Widget chip = Container(
-            width: chipSize,
-            height: chipSize,
-            decoration: BoxDecoration(
-              color: color,
-              shape: BoxShape.circle,
-              boxShadow: [
-                BoxShadow(
-                  color: isSelected
-                      ? color.withAlpha(90)
-                      : Colors.black.withAlpha(15),
-                  blurRadius: isSelected ? 6 : 3,
-                  offset: const Offset(0, 2),
-                ),
-              ],
-            ),
-            child: Center(
-              child: isCompleted
-                  ? TweenAnimationBuilder<double>(
-                      tween: Tween(begin: 0.2, end: 1.0),
-                      duration: const Duration(milliseconds: 320),
-                      curve: Curves.elasticOut,
-                      builder: (context, scale, child) => Transform.scale(
-                        scale: scale,
-                        child: child,
-                      ),
-                      child: Icon(
-                        Icons.check_rounded,
-                        color: _textColorForBg(color),
-                        size: 22,
-                      ),
-                    )
-                  : Text(
-                      '$number',
-                      style: TextStyle(
-                        color: _textColorForBg(color),
-                        fontSize: isSelected ? 18 : 16,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-            ),
-          );
-
-          // Progress ring on chips: green for selected
-          chip = CustomPaint(
-            painter: ProgressRingPainter(
-              progress: fillPercent.clamp(0.0, 1.0),
-              strokeWidth: isSelected ? 3.0 : 1.5,
-              progressColor: isSelected
-                  ? const Color(0xFF4CAF50)
-                  : Colors.white.withAlpha(160),
-              backgroundColor: isSelected
-                  ? const Color(0xFFE0E0E0)
-                  : Colors.white.withAlpha(40),
-            ),
-            child: Padding(
-              padding: const EdgeInsets.all(4.0),
-              child: chip,
-            ),
-          );
-
-          if (_celebrating.containsKey(number)) {
-            chip = TweenAnimationBuilder<double>(
-              tween: Tween(begin: 0.0, end: 1.0),
-              duration: const Duration(milliseconds: _celebrationMs),
-              builder: (context, t, child) => Stack(
-                alignment: Alignment.center,
-                clipBehavior: Clip.none,
-                children: [
-                  CustomPaint(
-                    size: Size(chipSize, chipSize),
-                    painter: _ChipBurstPainter(progress: t, baseColor: color),
-                  ),
-                  Transform.scale(
-                    scale: _celebrationScale(t),
-                    child: child,
-                  ),
-                ],
-              ),
-              child: chip,
-            );
-          }
-
-          return GestureDetector(
-            onTap: () {
-              HapticFeedback.selectionClick();
-              if (provider.selectedNumber == number) {
-                widget.onNumberReTapped?.call(number);
-              } else {
-                provider.selectNumber(number);
-                widget.onNumberTapped?.call(number);
-              }
-            },
-            child: Center(
-              child: Padding(
-                padding: EdgeInsets.only(
-                  left: index == 0 ? 8.0 : 4.0,
-                  right: index == numbers.length - 1 ? 8.0 : 4.0,
-                ),
-                child: chip,
-              ),
-            ),
-          );
-        },
+        itemBuilder: (context, index) => buildChip(index),
       ),
     );
   }

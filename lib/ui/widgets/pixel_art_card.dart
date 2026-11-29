@@ -3,6 +3,7 @@ import '../../data/models/pixel_art.dart';
 import '../../l10n/app_localizations.dart';
 import '../theme/app_style.dart';
 import 'art_preview_painter.dart';
+import 'favorite_heart_button.dart';
 import 'pressable.dart';
 
 class PixelArtCard extends StatelessWidget {
@@ -260,38 +261,9 @@ class PixelArtCard extends StatelessWidget {
               Positioned(
                 top: 8,
                 right: 8,
-                child: PressableScale(
+                child: FavoriteHeartButton(
+                  isFavorite: isFavorite,
                   onTap: onFavorite,
-                  scale: 0.85,
-                  child: AnimatedContainer(
-                    duration: const Duration(milliseconds: 200),
-                    padding: const EdgeInsets.all(6),
-                    decoration: BoxDecoration(
-                      color: isFavorite
-                          ? (isDark ? Colors.red.withAlpha(40) : const Color(0xFFFFECEC))
-                          : (isDark ? Colors.black.withAlpha(100) : Colors.white.withAlpha(220)),
-                      shape: BoxShape.circle,
-                      boxShadow: [
-                        BoxShadow(
-                          color: Colors.black.withAlpha(isDark ? 40 : 15),
-                          blurRadius: 4,
-                          offset: const Offset(0, 1),
-                        ),
-                      ],
-                    ),
-                    child: AnimatedSwitcher(
-                      duration: const Duration(milliseconds: 250),
-                      switchInCurve: Curves.easeOutBack,
-                      transitionBuilder: (child, anim) =>
-                          ScaleTransition(scale: anim, child: child),
-                      child: Icon(
-                        isFavorite ? Icons.favorite_rounded : Icons.favorite_border_rounded,
-                        key: ValueKey(isFavorite),
-                        color: isFavorite ? const Color(0xFFFF4757) : (isDark ? Colors.white70 : Colors.black54),
-                        size: 16,
-                      ),
-                    ),
-                  ),
                 ),
               ),
             ],

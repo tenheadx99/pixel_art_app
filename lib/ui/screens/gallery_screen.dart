@@ -10,6 +10,7 @@ import '../../data/models/user_artwork.dart';
 import '../../providers/app_settings_provider.dart';
 import '../widgets/ad_banner.dart';
 import '../motion.dart';
+import '../responsive.dart';
 import '../widgets/entrance.dart';
 import '../widgets/pressable.dart';
 
@@ -158,8 +159,10 @@ class _GalleryScreenState extends State<GalleryScreen> {
                   padding: const EdgeInsets.fromLTRB(16, 8, 16, 80),
                   child: GridView.builder(
                     gridDelegate:
-                        const SliverGridDelegateWithFixedCrossAxisCount(
-                          crossAxisCount: 2,
+                        SliverGridDelegateWithFixedCrossAxisCount(
+                          crossAxisCount: Responsive.catalogColumns(
+                            MediaQuery.sizeOf(context).width,
+                          ),
                           crossAxisSpacing: 12,
                           mainAxisSpacing: 12,
                           childAspectRatio: 0.75,

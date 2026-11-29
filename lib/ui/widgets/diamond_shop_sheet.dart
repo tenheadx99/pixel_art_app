@@ -12,6 +12,7 @@ import 'package:pixel_art_app/providers/app_settings_provider.dart';
 import 'package:pixel_art_app/providers/auth_provider.dart';
 import 'package:pixel_art_app/providers/coloring_provider.dart';
 import 'package:pixel_art_app/ui/widgets/number_toolbar.dart';
+import '../responsive.dart';
 import 'purchase_auth_gate.dart';
 
 class DiamondShopSheet extends StatefulWidget {
@@ -319,10 +320,11 @@ class _DiamondShopSheetState extends State<DiamondShopSheet>
       builder: (context, child) {
         final pulseVal = _pulseAnimation.value;
 
-        return Container(
-          constraints: BoxConstraints(
-            maxHeight: MediaQuery.of(context).size.height * 0.90,
-          ),
+        return Responsive.constrainSheet(
+          Container(
+            constraints: BoxConstraints(
+              maxHeight: MediaQuery.of(context).size.height * 0.90,
+            ),
           decoration: BoxDecoration(
             gradient: LinearGradient(
               colors: bgGradient,
@@ -813,6 +815,7 @@ class _DiamondShopSheetState extends State<DiamondShopSheet>
                 ),
             ],
           ),
+        ),
         );
       },
     );

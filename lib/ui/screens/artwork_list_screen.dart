@@ -8,8 +8,11 @@ import '../../data/services/remote_config_service.dart';
 import '../../providers/app_settings_provider.dart';
 import '../../providers/gallery_provider.dart';
 import '../theme/app_style.dart';
+import '../motion.dart';
+import '../responsive.dart';
 import '../widgets/ad_banner.dart';
 import '../widgets/pixel_art_card.dart';
+import '../widgets/scroll_to_top_pill.dart';
 import '../widgets/transitions.dart';
 import 'coloring_screen.dart';
 import 'part_selection_screen.dart';
@@ -35,12 +38,14 @@ class ArtworkListScreen extends StatefulWidget {
 
 class _ArtworkListScreenState extends State<ArtworkListScreen> {
   final TextEditingController _searchController = TextEditingController();
+  final ScrollController _scrollController = ScrollController();
   bool _isSearching = false;
   String _searchQuery = '';
 
   @override
   void dispose() {
     _searchController.dispose();
+    _scrollController.dispose();
     super.dispose();
   }
 
@@ -348,60 +353,79 @@ class _ArtworkListScreenState extends State<ArtworkListScreen> {
           ),
         ],
       ),
-      body: items.isEmpty
-          ? Center(
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Icon(
-                    Icons.palette_outlined,
-                    size: 64,
-                    color: Theme.of(context).hintColor.withAlpha(100),
-                  ),
-                  const SizedBox(height: 16),
-                  Text(
-                    'No artworks found',
-                    style: TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w700,
-                      color: Theme.of(context).hintColor,
+      body: Stack(
+        children: [
+          AnimatedSwitcher(
+            duration: Motion.base,
+            switchInCurve: Motion.standard,
+            child: items.isEmpty
+                ? Center(
+                    key: const ValueKey('empty'),
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Icon(
+                          Icons.palette_outlined,
+                          size: 64,
+                          color: Theme.of(context).hintColor.withAlpha(100),
+                        ),
+                        const SizedBox(height: 16),
+                        Text(
+                          'No artworks found',
+                          style: TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.w700,
+                            color: Theme.of(context).hintColor,
+                          ),
+                        ),
+                      ],
                     ),
+                  )
+                : CustomScrollView(
+                    key: const ValueKey('grid'),
+                    controller: _scrollController,
+                    physics: const BouncingScrollPhysics(),
+                    slivers: [
+                      SliverPadding(
+                        padding: const EdgeInsets.fromLTRB(16, 12, 16, 100),
+                        sliver: SliverGrid(
+                          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                            crossAxisCount: Responsive.catalogColumns(
+                              MediaQuery.sizeOf(context).width,
+                            ),
+                            crossAxisSpacing: 16,
+                            mainAxisSpacing: 16,
+                            childAspectRatio: 0.78,
+                          ),
+                          delegate: SliverChildBuilderDelegate(
+                            (context, index) {
+                              final art = items[index];
+                              return PixelArtCard(
+                                art: art,
+                                index: index,
+                                isCompleted: gallery.isCompleted(art.id),
+                                isFavorite: gallery.isFavorite(art.id),
+                                isUnlocked:
+                                    gallery.isUnlocked(art, settings.isProUser),
+                                progressPercent: gallery.artProgressPercent(art),
+                                onTap: () => _openColoring(art),
+                                onFavorite: () => gallery.toggleFavorite(art.id),
+                              );
+                            },
+                            childCount: items.length,
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
-                ],
-              ),
-            )
-          : CustomScrollView(
-              physics: const BouncingScrollPhysics(),
-              slivers: [
-                SliverPadding(
-                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 100),
-                  sliver: SliverGrid(
-                    gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                      crossAxisCount: 2,
-                      crossAxisSpacing: 16,
-                      mainAxisSpacing: 16,
-                      childAspectRatio: 0.78,
-                    ),
-                    delegate: SliverChildBuilderDelegate(
-                      (context, index) {
-                        final art = items[index];
-                        return PixelArtCard(
-                          art: art,
-                          index: index,
-                          isCompleted: gallery.isCompleted(art.id),
-                          isFavorite: gallery.isFavorite(art.id),
-                          isUnlocked: gallery.isUnlocked(art, settings.isProUser),
-                          progressPercent: gallery.artProgressPercent(art),
-                          onTap: () => _openColoring(art),
-                          onFavorite: () => gallery.toggleFavorite(art.id),
-                        );
-                      },
-                      childCount: items.length,
-                    ),
-                  ),
-                ),
-              ],
-            ),
+          ),
+          Positioned(
+            right: 16,
+            bottom: 16,
+            child: ScrollToTopPill(controller: _scrollController),
+          ),
+        ],
+      ),
       bottomNavigationBar: settings.shouldRemoveAds
           ? null
           : const SafeArea(

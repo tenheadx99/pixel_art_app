@@ -191,13 +191,27 @@ class _PartSelectionScreenState extends State<PartSelectionScreen>
     } catch (_) {}
   }
 
+  static final RegExp _hashNamePattern = RegExp(r'^[0-9a-fA-F-]{24,}$');
+
+  String _displayTitle(PixelArt art) {
+    final name = art.name.trim();
+    if (name.isNotEmpty && !_hashNamePattern.hasMatch(name)) {
+      return name;
+    }
+    final category = art.category.trim();
+    if (category.isNotEmpty && category.toLowerCase() != 'general') {
+      return category;
+    }
+    return 'Pixel Mosaic';
+  }
+
   @override
   Widget build(BuildContext context) {
     final parent = widget.parent;
     final done = _partPcts.where((p) => p >= 100).length;
     return Scaffold(
       appBar: AppBar(
-        title: Text(parent.name),
+        title: Text(_displayTitle(parent)),
         centerTitle: true,
       ),
       // Same free-user banner slot as the home screen; AdBanner reserves zero

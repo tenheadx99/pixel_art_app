@@ -15,6 +15,8 @@ import '../../data/services/update_service.dart';
 import '../widgets/ad_banner.dart';
 import '../widgets/native_ad_card.dart';
 import '../widgets/art_preview_painter.dart';
+import '../widgets/favorite_heart_button.dart';
+import '../widgets/scroll_to_top_pill.dart';
 import '../widgets/coin_fly.dart';
 import '../widgets/pressable.dart';
 import '../widgets/rolling_count.dart';
@@ -27,6 +29,7 @@ import '../../data/services/economy_config_service.dart';
 import '../widgets/transitions.dart';
 import '../../data/services/ad_service.dart';
 import '../../ui/theme/app_style.dart';
+import '../responsive.dart';
 import '../../ui/screens/coloring_screen.dart';
 import '../../ui/screens/part_selection_screen.dart';
 import '../../ui/screens/paywall_screen.dart';
@@ -357,6 +360,7 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
             // Camera/Gallery stay reachable via the header icons; the bottom
             // slot is dedicated to the banner ad (free users only).
+            floatingActionButton: ScrollToTopPill(controller: _scrollController),
             bottomNavigationBar: settings.shouldRemoveAds
                 ? null
                 : const SafeArea(child: AdBanner()),
@@ -994,6 +998,8 @@ class _HomeScreenState extends State<HomeScreen> {
     AppSettingsProvider settings,
     List<PixelArt> catalog,
   ) {
+    final crossAxisCount =
+        Responsive.catalogColumns(MediaQuery.sizeOf(context).width);
     SliverPadding gridSegment(int start, int end, {required bool last}) {
       return SliverPadding(
         padding: EdgeInsets.fromLTRB(
@@ -1003,8 +1009,8 @@ class _HomeScreenState extends State<HomeScreen> {
           last ? 100 : 18,
         ),
         sliver: SliverGrid(
-          gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-            crossAxisCount: 2,
+          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+            crossAxisCount: crossAxisCount,
             crossAxisSpacing: 18,
             mainAxisSpacing: 18,
             childAspectRatio: 0.78,
@@ -4512,21 +4518,12 @@ class _ShelfArtworkCard extends StatelessWidget {
               Positioned(
                 top: 6,
                 right: 6,
-                child: GestureDetector(
+                child: FavoriteHeartButton(
+                  isFavorite: isFavorite,
                   onTap: onFavorite,
-                  child: Container(
-                    width: 28,
-                    height: 28,
-                    decoration: BoxDecoration(
-                      color: Colors.black.withAlpha(90),
-                      shape: BoxShape.circle,
-                    ),
-                    child: Icon(
-                      isFavorite ? Icons.favorite : Icons.favorite_border,
-                      size: 15,
-                      color: isFavorite ? Colors.redAccent : Colors.white,
-                    ),
-                  ),
+                  iconSize: 15,
+                  padding: const EdgeInsets.all(6),
+                  darkBackdrop: true,
                 ),
               ),
               // Status / Lock badge (top-left)
@@ -4778,18 +4775,20 @@ class _SkeletonGrid extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final crossAxisCount =
+        Responsive.catalogColumns(MediaQuery.sizeOf(context).width);
     return SliverPadding(
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 100),
       sliver: SliverGrid(
-        gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-          crossAxisCount: 2,
+        gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+          crossAxisCount: crossAxisCount,
           crossAxisSpacing: 14,
           mainAxisSpacing: 14,
           childAspectRatio: 0.78,
         ),
         delegate: SliverChildBuilderDelegate(
           (context, index) => _ShimmerCard(delayFraction: (index % 4) / 4),
-          childCount: 6,
+          childCount: crossAxisCount * 3,
         ),
       ),
     );

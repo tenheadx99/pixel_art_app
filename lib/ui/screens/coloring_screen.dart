@@ -166,7 +166,7 @@ class _ColoringScreenState extends State<ColoringScreen>
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    _adjustCellSize();
+    _adjustCellSize(notify: false);
   }
 
   @override
@@ -721,20 +721,42 @@ class _ColoringScreenState extends State<ColoringScreen>
     }
   }
 
-  void _adjustCellSize() {
-    final screenSize = MediaQuery.of(context).size;
-    final pad = MediaQuery.of(context).padding;
-    final availableWidth = screenSize.width - 20;
-    // Top bar (~75) + compact bottom (~165). Total deduction is reduced,
-    // maximizing canvas space for coloring.
-    final availableHeight = screenSize.height - pad.top - pad.bottom - 175;
-    if (widget.art.gridWidth <= 0 || widget.art.gridHeight <= 0) return;
+  bool _useSidePanelLayout(BuildContext context) {
+    final size = MediaQuery.sizeOf(context);
+    return size.width >= 760 && size.width > size.height;
+  }
+
+  double _sidePanelWidth(BuildContext context) {
+    return MediaQuery.sizeOf(context).width >= 1100 ? 320.0 : 264.0;
+  }
+
+  void _adjustCellSize({bool notify = true}) {
+    final screenSize = MediaQuery.sizeOf(context);
+    final pad = MediaQuery.paddingOf(context);
+    final useSidePanel = _useSidePanelLayout(context);
+    final availableWidth = useSidePanel
+        ? screenSize.width - _sidePanelWidth(context) - 24
+        : screenSize.width - 20;
+    // Top bar (~75) + compact bottom (~165) in portrait; only top bar in
+    // landscape side-panel mode.
+    final availableHeight = screenSize.height -
+        pad.top -
+        pad.bottom -
+        (useSidePanel ? 96 : 175);
+    if (availableWidth <= 0 ||
+        availableHeight <= 0 ||
+        widget.art.gridWidth <= 0 ||
+        widget.art.gridHeight <= 0) {
+      return;
+    }
     final fromW = availableWidth / widget.art.gridWidth;
     final fromH = availableHeight / widget.art.gridHeight;
     final cell = fromW < fromH ? fromW : fromH;
-    _cellSize = cell.clamp(AppConfig.minCellSize, AppConfig.maxCellSize);
-    if (!_cellSize.isFinite) _cellSize = AppConfig.defaultCellSize;
-    if (mounted) setState(() {});
+    var nextCellSize = cell.clamp(AppConfig.minCellSize, AppConfig.maxCellSize);
+    if (!nextCellSize.isFinite) nextCellSize = AppConfig.defaultCellSize;
+    if (_cellSize == nextCellSize) return;
+    _cellSize = nextCellSize;
+    if (notify && mounted) setState(() {});
   }
 
   @override
@@ -870,6 +892,7 @@ class _ColoringScreenState extends State<ColoringScreen>
     final statusBarHeight = MediaQuery.of(context).padding.top;
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final flavor = FlavorConfig.current;
+    final useSidePanel = _useSidePanelLayout(context);
 
     return PopScope(
       canPop: !_isReplaying,
@@ -902,8 +925,10 @@ class _ColoringScreenState extends State<ColoringScreen>
               end: Alignment.bottomCenter,
             ),
           ),
-          child: Stack(
-            children: [
+          child: Builder(
+            builder: (context) {
+              final canvasStack = Stack(
+                children: [
               _buildGrid(provider, settings),
 
               // Breathing highlight on the next fillable cell — its own tiny
@@ -1080,6 +1105,9 @@ class _ColoringScreenState extends State<ColoringScreen>
                     return _buildReplayControls();
                   }
                   if (!isComplete) {
+                    if (useSidePanel) {
+                      return const SizedBox.shrink();
+                    }
                     final now = DateTime.now().millisecondsSinceEpoch;
                     if (provider.isStroking &&
                         _cachedBottomSection != null &&
@@ -1104,6 +1132,31 @@ class _ColoringScreenState extends State<ColoringScreen>
                 },
               ),
             ],
+          );
+
+              if (!useSidePanel) return canvasStack;
+
+              return Row(
+                children: [
+                  Expanded(child: canvasStack),
+                  ListenableBuilder(
+                    listenable: provider,
+                    builder: (context, _) {
+                      final isComplete =
+                          provider.currentArt?.id == widget.art.id &&
+                              provider.isComplete;
+                      if (isComplete ||
+                          _isReplaying ||
+                          _replayController.isAnimating ||
+                          _replayActions.isNotEmpty) {
+                        return const SizedBox.shrink();
+                      }
+                      return _buildSidePanel(context, provider, settings);
+                    },
+                  ),
+                ],
+              );
+            },
           ),
         ),
       ),
@@ -3143,9 +3196,14 @@ class _ColoringScreenState extends State<ColoringScreen>
 
             // Progress bar with gift milestones and %
             Expanded(
-              child: _ProgressGiftsBar(
-                progress: provider.progress,
-                isStroking: provider.isStroking,
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 520),
+                  child: _ProgressGiftsBar(
+                    progress: provider.progress,
+                    isStroking: provider.isStroking,
+                  ),
+                ),
               ),
             ),
             const SizedBox(width: 10),
@@ -3479,6 +3537,71 @@ class _ColoringScreenState extends State<ColoringScreen>
     );
   }
 
+  Widget _buildSidePanel(
+    BuildContext context,
+    ColoringProvider provider,
+    AppSettingsProvider settings,
+  ) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final panelWidth = _sidePanelWidth(context);
+    return Container(
+      width: panelWidth,
+      decoration: BoxDecoration(
+        color: isDark
+            ? const Color(0xFF161720).withAlpha(235)
+            : Colors.white.withAlpha(235),
+        border: Border(
+          left: BorderSide(
+            color: isDark ? Colors.white.withAlpha(20) : Colors.black.withAlpha(12),
+            width: 1,
+          ),
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withAlpha(12),
+            blurRadius: 12,
+            offset: const Offset(-2, 0),
+          ),
+        ],
+      ),
+      child: SafeArea(
+        left: false,
+        child: Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(10, 12, 10, 8),
+              child: NumberToolbar(
+                provider: provider,
+                settings: settings,
+                onHint: () => _useHint(provider, settings),
+              ),
+            ),
+            Divider(
+              height: 1,
+              color: isDark ? Colors.white.withAlpha(18) : Colors.black.withAlpha(10),
+            ),
+            Expanded(
+              child: NumberPalette(
+                provider: provider,
+                gridColumns: panelWidth >= 320 ? 4 : 3,
+                onNumberTapped: (number) => _locateNextCellForNumber(number),
+                onNumberReTapped: (number) {
+                  provider.cycleNextFillable();
+                  _locateNextCellForNumber(number, force: true);
+                },
+              ),
+            ),
+            if (!settings.shouldRemoveAds && panelWidth >= 320)
+              const Padding(
+                padding: EdgeInsets.only(top: 6, bottom: 4),
+                child: AdBanner(),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+
   Widget _buildBottomSection(
     BuildContext context,
     ColoringProvider provider,
@@ -3565,9 +3688,12 @@ class _ColoringScreenState extends State<ColoringScreen>
 
     final mediaQuery = MediaQuery.maybeOf(context);
     final topSafe = (mediaQuery?.padding.top ?? 24.0) + 70.0;
+    final useSidePanel = _useSidePanelLayout(context);
     final bottomSafe = _viewerSize.height -
         ((mediaQuery?.padding.bottom ?? 16.0) +
-            ((_settings?.shouldRemoveAds ?? false) ? 115.0 : 175.0));
+            (useSidePanel
+                ? 24.0
+                : ((_settings?.shouldRemoveAds ?? false) ? 115.0 : 175.0)));
     const horizontalSafe = 24.0;
 
     final safeArea = Rect.fromLTRB(

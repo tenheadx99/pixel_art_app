@@ -3,6 +3,7 @@ import 'package:google_mobile_ads/google_mobile_ads.dart';
 import '../../config/app_config.dart';
 import '../../data/services/ad_service.dart';
 import '../../data/services/remote_config_service.dart';
+import '../responsive.dart';
 
 /// Self-contained banner: owns its BannerAd instance (so multiple screens can
 /// show banners simultaneously), reserves space only after the ad actually
@@ -19,6 +20,7 @@ class _AdBannerState extends State<AdBanner> {
   bool _loaded = false;
   int _retries = 0;
   AnchoredAdaptiveBannerAdSize? _adSize;
+  int? _lastBannerWidth;
 
   @override
   void initState() {
@@ -61,20 +63,31 @@ class _AdBannerState extends State<AdBanner> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+    final width = Responsive.bannerAdWidth(MediaQuery.sizeOf(context).width);
     if (_adSize == null) {
-      _loadAdaptiveAdSize();
+      _loadAdaptiveAdSize(width);
+    } else if (_lastBannerWidth != null &&
+        (width - _lastBannerWidth!).abs() >= 48) {
+      _ad?.dispose();
+      _ad = null;
+      _loaded = false;
+      _adSize = null;
+      _retries = 0;
+      _loadAdaptiveAdSize(width);
     }
   }
 
-  Future<void> _loadAdaptiveAdSize() async {
+  Future<void> _loadAdaptiveAdSize([int? targetWidth]) async {
     if (AppConfig.disableAds ||
         AppConfig.disableBannerAds ||
         !AppConfig.showAds) {
       return;
     }
-    final width = MediaQuery.of(context).size.width.truncate();
+    final width =
+        targetWidth ?? Responsive.bannerAdWidth(MediaQuery.sizeOf(context).width);
+    _lastBannerWidth = width;
     final size = await AdSize.getCurrentOrientationAnchoredAdaptiveBannerAdSize(width);
-    if (size == null || !mounted) return;
+    if (size == null || !mounted || _lastBannerWidth != width) return;
     setState(() {
       _adSize = size;
     });

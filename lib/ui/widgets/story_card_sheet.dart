@@ -9,6 +9,7 @@ import 'package:share_plus/share_plus.dart';
 import 'package:pixel_art_app/config/flavor.dart';
 import 'package:pixel_art_app/data/models/pixel_art.dart';
 import 'package:pixel_art_app/data/services/analytics_service.dart';
+import '../responsive.dart';
 
 /// Modal bottom sheet and preview widget that renders a vertical 9:16 share card
 /// tailored for WhatsApp Status, Instagram Stories, and social sharing.
@@ -128,8 +129,9 @@ class _StoryCardSheetState extends State<StoryCardSheet> {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final flavor = FlavorConfig.current;
 
-    return Container(
-      decoration: BoxDecoration(
+    return Responsive.constrainSheet(
+      Container(
+        decoration: BoxDecoration(
         color: isDark ? const Color(0xFF1E1B2E) : Colors.white,
         borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
         boxShadow: [
@@ -303,6 +305,7 @@ class _StoryCardSheetState extends State<StoryCardSheet> {
           ),
         ],
       ),
+    ),
     );
   }
 

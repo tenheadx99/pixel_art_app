@@ -52,13 +52,16 @@ bool _firebaseReady = false;
 Future<void> main() async {
   // Catch async errors outside the Flutter framework and route them to
   // Crashlytics (when available); the body's own try/catch keeps boot resilient.
-  runZonedGuarded(() async {
-    await bootstrapApp();
-  }, (error, stack) {
-    if (_firebaseReady) {
-      FirebaseCrashlytics.instance.recordError(error, stack, fatal: true);
-    }
-  });
+  runZonedGuarded(
+    () async {
+      await bootstrapApp();
+    },
+    (error, stack) {
+      if (_firebaseReady) {
+        FirebaseCrashlytics.instance.recordError(error, stack, fatal: true);
+      }
+    },
+  );
 }
 
 /// Shared entrypoint logic used by every flavor's `main_*.dart`. The active
@@ -121,11 +124,28 @@ Future<void> bootstrapApp() async {
     );
   }
 
-  await SystemChrome.setPreferredOrientations([
-    DeviceOrientation.portraitUp,
-    DeviceOrientation.portraitDown,
-  ]);
+  await _updatePreferredOrientations();
   runApp(const AppBootstrap());
+}
+
+bool? _lastLargeScreenOrientation;
+
+/// Allows all orientations on tablets and unfolded foldables (`shortestSide >= 600`),
+/// while keeping compact phones locked to portrait.
+Future<void> _updatePreferredOrientations() async {
+  final views = WidgetsBinding.instance.platformDispatcher.views;
+  if (views.isEmpty) return;
+  final view = views.first;
+  final dpr = view.devicePixelRatio > 0 ? view.devicePixelRatio : 1.0;
+  final isLargeScreen = (view.physicalSize / dpr).shortestSide >= 600.0;
+  if (_lastLargeScreenOrientation == isLargeScreen) return;
+  _lastLargeScreenOrientation = isLargeScreen;
+
+  await SystemChrome.setPreferredOrientations(
+    isLargeScreen
+        ? DeviceOrientation.values
+        : const [DeviceOrientation.portraitUp, DeviceOrientation.portraitDown],
+  );
 }
 
 class AppDependencies {
@@ -181,7 +201,8 @@ class _AppBootstrapState extends State<AppBootstrap>
   void _maybeRefreshCatalogOnResume() {
     final lastFetch = _lastCatalogFetchAt;
     final now = DateTime.now();
-    if (lastFetch != null && now.difference(lastFetch) < _catalogRefreshCooldown) {
+    if (lastFetch != null &&
+        now.difference(lastFetch) < _catalogRefreshCooldown) {
       return; // Skip heavy remote fetch & JSON deserialization on quick app switches
     }
     _lastCatalogFetchAt = now;
@@ -191,8 +212,9 @@ class _AppBootstrapState extends State<AppBootstrap>
     if (remoteCatalog != null) {
       remoteCatalog.fetchCatalog(_preMadeArts).then((merged) async {
         try {
-          final catalog = await remoteCatalog
-              .withRestoredCachedArts(merged ?? _preMadeArts);
+          final catalog = await remoteCatalog.withRestoredCachedArts(
+            merged ?? _preMadeArts,
+          );
           if (mounted && appNavigatorKey.currentContext != null) {
             final gallery = appNavigatorKey.currentContext!
                 .read<GalleryProvider>();
@@ -204,6 +226,12 @@ class _AppBootstrapState extends State<AppBootstrap>
         } catch (_) {}
       });
     }
+  }
+
+  @override
+  void didChangeMetrics() {
+    super.didChangeMetrics();
+    _updatePreferredOrientations();
   }
 
   @override
@@ -268,8 +296,11 @@ class _AppBootstrapState extends State<AppBootstrap>
       await _runBootstrap(splashStart).timeout(const Duration(seconds: 30));
     } catch (e, st) {
       if (_firebaseReady) {
-        FirebaseCrashlytics.instance
-            .recordError(e, st, reason: 'bootstrap failed');
+        FirebaseCrashlytics.instance.recordError(
+          e,
+          st,
+          reason: 'bootstrap failed',
+        );
       }
       if (!mounted) return;
       setState(() => _bootstrapError = true);
@@ -451,8 +482,9 @@ class _AppBootstrapState extends State<AppBootstrap>
               // surfacing as a fatal uncaught async error — the bundled
               // catalog is already showing, so degrading silently is correct.
               try {
-                final catalog = await remoteCatalog
-                    .withRestoredCachedArts(merged ?? _preMadeArts);
+                final catalog = await remoteCatalog.withRestoredCachedArts(
+                  merged ?? _preMadeArts,
+                );
                 provider.updateCatalog(
                   catalog,
                   retiredIds: remoteCatalog.retiredIds,
@@ -506,10 +538,7 @@ class _BootstrapErrorScreen extends StatelessWidget {
                 style: Theme.of(context).textTheme.bodyMedium,
               ),
               const SizedBox(height: 24),
-              FilledButton(
-                onPressed: onRetry,
-                child: const Text('Retry'),
-              ),
+              FilledButton(onPressed: onRetry, child: const Text('Retry')),
             ],
           ),
         ),

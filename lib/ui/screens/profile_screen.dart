@@ -12,6 +12,7 @@ import '../../providers/auth_provider.dart';
 import '../../providers/coloring_provider.dart';
 import '../../providers/gallery_provider.dart';
 import '../motion.dart';
+import '../responsive.dart';
 import '../theme/app_style.dart';
 import '../widgets/confetti_overlay.dart';
 import '../widgets/diamond_shop_sheet.dart';
@@ -234,18 +235,25 @@ class _ProfileScreenState extends State<ProfileScreen>
         playerLevel: settings.playerLevel,
         bombsUsed: storage.getInt('bombs_used_count', defaultValue: 0),
         wandsUsed: storage.getInt('wands_used_count', defaultValue: 0),
-        customArtsCreated: storage.getInt('custom_arts_created_count', defaultValue: 0),
+        customArtsCreated: storage.getInt(
+          'custom_arts_created_count',
+          defaultValue: 0,
+        ),
       );
     });
 
     final allDynamicItems = achieveService.achievements;
     final List<_AchievementMeta> allMetas = allDynamicItems.isNotEmpty
-        ? allDynamicItems.map((item) => _AchievementMeta.fromItem(item)).toList()
+        ? allDynamicItems
+              .map((item) => _AchievementMeta.fromItem(item))
+              .toList()
         : _achievementsData.values.toList();
 
     final filteredMetas = _selectedAchievementCategory == 'all'
         ? allMetas
-        : allMetas.where((m) => m.category == _selectedAchievementCategory).toList();
+        : allMetas
+              .where((m) => m.category == _selectedAchievementCategory)
+              .toList();
 
     final earned = storage
         .getString(ColoringProvider.achievementsStorageKey)
@@ -294,7 +302,9 @@ class _ProfileScreenState extends State<ProfileScreen>
               } else {
                 ScaffoldMessenger.of(context).showSnackBar(
                   const SnackBar(
-                    content: Text('Diamond Shop is currently disabled by administrator.'),
+                    content: Text(
+                      'Diamond Shop is currently disabled by administrator.',
+                    ),
                     behavior: SnackBarBehavior.floating,
                   ),
                 );
@@ -362,10 +372,7 @@ class _ProfileScreenState extends State<ProfileScreen>
             onPressed: () {
               HapticFeedback.lightImpact();
               Navigator.of(context).push(
-                fadeThroughRoute(
-                  const SettingsScreen(),
-                  name: 'settings',
-                ),
+                fadeThroughRoute(const SettingsScreen(), name: 'settings'),
               );
             },
           ),
@@ -422,130 +429,138 @@ class _ProfileScreenState extends State<ProfileScreen>
                       HapticFeedback.lightImpact();
                       DiamondShopSheet.show(context);
                     },
-                  scale: 0.98,
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 16,
-                      vertical: 12,
-                    ),
-                    decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        colors: isDark
-                            ? [
-                                const Color(0xFF2D184C),
-                                const Color(0xFF3F1B4E),
-                              ]
-                            : [
-                                const Color(0xFFFFF3E0),
-                                const Color(0xFFFFE0B2),
+                    scale: 0.98,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 16,
+                        vertical: 12,
+                      ),
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          colors: isDark
+                              ? [
+                                  const Color(0xFF2D184C),
+                                  const Color(0xFF3F1B4E),
+                                ]
+                              : [
+                                  const Color(0xFFFFF3E0),
+                                  const Color(0xFFFFE0B2),
+                                ],
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
+                        ),
+                        borderRadius: BorderRadius.circular(18),
+                        border: Border.all(
+                          color: const Color(
+                            0xFFFF9F43,
+                          ).withAlpha(isDark ? 80 : 120),
+                          width: 1.2,
+                        ),
+                        boxShadow: [
+                          BoxShadow(
+                            color: const Color(
+                              0xFFFF9F43,
+                            ).withAlpha(isDark ? 30 : 25),
+                            blurRadius: 10,
+                            offset: const Offset(0, 3),
+                          ),
+                        ],
+                      ),
+                      child: Row(
+                        children: [
+                          Container(
+                            width: 42,
+                            height: 42,
+                            decoration: BoxDecoration(
+                              gradient: const LinearGradient(
+                                colors: [Color(0xFFFFD24C), Color(0xFFFF9D2E)],
+                              ),
+                              shape: BoxShape.circle,
+                              boxShadow: [
+                                BoxShadow(
+                                  color: const Color(0xFFFF9D2E).withAlpha(120),
+                                  blurRadius: 8,
+                                  offset: const Offset(0, 2),
+                                ),
                               ],
-                        begin: Alignment.topLeft,
-                        end: Alignment.bottomRight,
-                      ),
-                      borderRadius: BorderRadius.circular(18),
-                      border: Border.all(
-                        color: const Color(0xFFFF9F43).withAlpha(isDark ? 80 : 120),
-                        width: 1.2,
-                      ),
-                      boxShadow: [
-                        BoxShadow(
-                          color: const Color(0xFFFF9F43).withAlpha(isDark ? 30 : 25),
-                          blurRadius: 10,
-                          offset: const Offset(0, 3),
-                        ),
-                      ],
-                    ),
-                    child: Row(
-                      children: [
-                        Container(
-                          width: 42,
-                          height: 42,
-                          decoration: BoxDecoration(
-                            gradient: const LinearGradient(
-                              colors: [Color(0xFFFFD24C), Color(0xFFFF9D2E)],
                             ),
-                            shape: BoxShape.circle,
-                            boxShadow: [
-                              BoxShadow(
-                                color: const Color(0xFFFF9D2E).withAlpha(120),
-                                blurRadius: 8,
-                                offset: const Offset(0, 2),
-                              ),
-                            ],
-                          ),
-                          child: const Icon(
-                            Icons.diamond_rounded,
-                            color: Colors.white,
-                            size: 22,
-                          ),
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                'Diamond Shop',
-                                style: TextStyle(
-                                  color: isDark ? Colors.white : const Color(0xFF1E1E2D),
-                                  fontSize: 15,
-                                  fontWeight: FontWeight.bold,
-                                ),
-                              ),
-                              const SizedBox(height: 2),
-                              Text(
-                                'Get hints, bombs & premium art',
-                                style: TextStyle(
-                                  color: isDark ? Colors.white70 : const Color(0xFF795548),
-                                  fontSize: 11.5,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 12,
-                            vertical: 7,
-                          ),
-                          decoration: BoxDecoration(
-                            gradient: const LinearGradient(
-                              colors: [Color(0xFFFF9F43), Color(0xFFFF5252)],
+                            child: const Icon(
+                              Icons.diamond_rounded,
+                              color: Colors.white,
+                              size: 22,
                             ),
-                            borderRadius: BorderRadius.circular(12),
-                            boxShadow: [
-                              BoxShadow(
-                                color: const Color(0xFFFF5252).withAlpha(90),
-                                blurRadius: 6,
-                                offset: const Offset(0, 2),
-                              ),
-                            ],
                           ),
-                          child: const Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Text(
-                                'Shop 💎',
-                                style: TextStyle(
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  'Diamond Shop',
+                                  style: TextStyle(
+                                    color: isDark
+                                        ? Colors.white
+                                        : const Color(0xFF1E1E2D),
+                                    fontSize: 15,
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                ),
+                                const SizedBox(height: 2),
+                                Text(
+                                  'Get hints, bombs & premium art',
+                                  style: TextStyle(
+                                    color: isDark
+                                        ? Colors.white70
+                                        : const Color(0xFF795548),
+                                    fontSize: 11.5,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 12,
+                              vertical: 7,
+                            ),
+                            decoration: BoxDecoration(
+                              gradient: const LinearGradient(
+                                colors: [Color(0xFFFF9F43), Color(0xFFFF5252)],
+                              ),
+                              borderRadius: BorderRadius.circular(12),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: const Color(0xFFFF5252).withAlpha(90),
+                                  blurRadius: 6,
+                                  offset: const Offset(0, 2),
+                                ),
+                              ],
+                            ),
+                            child: const Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Text(
+                                  'Shop 💎',
+                                  style: TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 12.5,
+                                    fontWeight: FontWeight.w800,
+                                  ),
+                                ),
+                                SizedBox(width: 2),
+                                Icon(
+                                  Icons.chevron_right_rounded,
                                   color: Colors.white,
-                                  fontSize: 12.5,
-                                  fontWeight: FontWeight.w800,
+                                  size: 16,
                                 ),
-                              ),
-                              SizedBox(width: 2),
-                              Icon(
-                                Icons.chevron_right_rounded,
-                                color: Colors.white,
-                                size: 16,
-                              ),
-                            ],
+                              ],
+                            ),
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
                   ),
                 ),
-              ),
 
               const SizedBox(height: 18),
 
@@ -553,13 +568,18 @@ class _ProfileScreenState extends State<ProfileScreen>
               StaggeredEntrance(
                 slot: 1,
                 child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 4,
+                    vertical: 4,
+                  ),
                   child: Row(
                     children: [
                       Icon(
                         Icons.insights_rounded,
                         size: 20,
-                        color: isDark ? Colors.white70 : const Color(0xFF4A4E69),
+                        color: isDark
+                            ? Colors.white70
+                            : const Color(0xFF4A4E69),
                       ),
                       const SizedBox(width: 8),
                       Text(
@@ -567,7 +587,9 @@ class _ProfileScreenState extends State<ProfileScreen>
                         style: TextStyle(
                           fontSize: 17,
                           fontWeight: FontWeight.bold,
-                          color: isDark ? Colors.white : const Color(0xFF1E1E2D),
+                          color: isDark
+                              ? Colors.white
+                              : const Color(0xFF1E1E2D),
                         ),
                       ),
                     ],
@@ -579,130 +601,139 @@ class _ProfileScreenState extends State<ProfileScreen>
 
               // Lifetime Stats Grid
               GridView.count(
-                crossAxisCount: 2,
+                crossAxisCount: Responsive.statColumns(
+                  MediaQuery.sizeOf(context).width,
+                ),
                 shrinkWrap: true,
                 physics: const NeverScrollableScrollPhysics(),
                 mainAxisSpacing: 12,
                 crossAxisSpacing: 12,
                 childAspectRatio: 1.65,
-                children: [
-                  _StatTileData(
-                    icon: Icons.palette_rounded,
-                    gradient: const [Color(0xFF00B894), Color(0xFF00CEC9)],
-                    color: const Color(0xFF00B894),
-                    label: 'Artworks done',
-                    value: gallery.completedIds.length,
-                    onTap: () => _showStatDetailSheet(
-                      context,
-                      title: 'Artworks Completed',
-                      value: '${gallery.completedIds.length}',
-                      subtitle: 'Masterpieces finished and saved to your collection.',
-                      icon: Icons.palette_rounded,
-                      color: const Color(0xFF00B894),
-                      actionLabel: 'View My Gallery',
-                      onAction: () {
-                        Navigator.of(context).pop();
-                        Navigator.push(
+                children:
+                    [
+                      _StatTileData(
+                        icon: Icons.palette_rounded,
+                        gradient: const [Color(0xFF00B894), Color(0xFF00CEC9)],
+                        color: const Color(0xFF00B894),
+                        label: 'Artworks done',
+                        value: gallery.completedIds.length,
+                        onTap: () => _showStatDetailSheet(
                           context,
-                          fadeThroughRoute(const GalleryScreen(), name: 'gallery'),
-                        );
-                      },
-                    ),
-                  ),
-                  _StatTileData(
-                    icon: Icons.grid_4x4_rounded,
-                    gradient: const [Color(0xFF6C5CE7), Color(0xFFA29BFE)],
-                    color: const Color(0xFF6C5CE7),
-                    label: 'Cells colored',
-                    value: settings.lifetimeCellsColored,
-                    onTap: () => _showStatDetailSheet(
-                      context,
-                      title: 'Cells Colored',
-                      value: '${settings.lifetimeCellsColored}',
-                      subtitle:
-                          'Every single colored pixel brings your artwork to life. Keep tapping to create beauty!',
-                      icon: Icons.grid_4x4_rounded,
-                      color: const Color(0xFF6C5CE7),
-                    ),
-                  ),
-                  _StatTileData(
-                    icon: Icons.local_fire_department_rounded,
-                    gradient: const [Color(0xFFFF7675), Color(0xFFD63031)],
-                    color: const Color(0xFFFF7675),
-                    label: 'Current streak',
-                    value: gallery.dailyStreak,
-                    onTap: () => _showStatDetailSheet(
-                      context,
-                      title: 'Current Streak',
-                      value: '${gallery.dailyStreak} Days',
-                      subtitle:
-                          'Color at least one artwork each day to maintain your streak and earn diamond bonuses!',
-                      icon: Icons.local_fire_department_rounded,
-                      color: const Color(0xFFFF7675),
-                    ),
-                  ),
-                  _StatTileData(
-                    icon: Icons.emoji_events_rounded,
-                    gradient: const [Color(0xFFFDCB6E), Color(0xFFE17055)],
-                    color: const Color(0xFFFFB300),
-                    label: 'Best streak',
-                    value: gallery.bestStreak,
-                    onTap: () => _showStatDetailSheet(
-                      context,
-                      title: 'Best Daily Streak',
-                      value: '${gallery.bestStreak} Days',
-                      subtitle:
-                          'Your highest historical daily streak. Challenge yourself to set a brand new record!',
-                      icon: Icons.emoji_events_rounded,
-                      color: const Color(0xFFFFB300),
-                    ),
-                  ),
-                  _StatTileData(
-                    icon: Icons.diamond_rounded,
-                    gradient: const [Color(0xFFFF9F43), Color(0xFFFF5252)],
-                    color: const Color(0xFFFF9F43),
-                    label: 'Diamonds',
-                    value: settings.diamondsAvailable,
-                    onTap: () => _showStatDetailSheet(
-                      context,
-                      title: 'Diamonds Balance',
-                      value: '${settings.diamondsAvailable} 💎',
-                      subtitle:
-                          'Use diamonds to unlock premium artworks, hints, bombs, and magical paint tools.',
-                      icon: Icons.diamond_rounded,
-                      color: const Color(0xFFFF9F43),
-                      actionLabel: EconomyConfigService().isShopEnabled ? 'Open Diamond Shop' : null,
-                      onAction: EconomyConfigService().isShopEnabled
-                          ? () {
-                              Navigator.of(context).pop();
-                              DiamondShopSheet.show(context);
-                            }
-                          : null,
-                    ),
-                  ),
-                  _StatTileData(
-                    icon: Icons.stars_rounded,
-                    gradient: const [Color(0xFF8A2BE2), Color(0xFFDA22FF)],
-                    color: const Color(0xFF8A2BE2),
-                    label: 'Total XP',
-                    value: settings.totalXp,
-                    onTap: () => _showStatDetailSheet(
-                      context,
-                      title: 'Lifetime XP',
-                      value: '${settings.totalXp} XP',
-                      subtitle:
-                          'Earn XP by coloring cells, completing artworks, and keeping up daily streaks.',
-                      icon: Icons.stars_rounded,
-                      color: const Color(0xFF8A2BE2),
-                    ),
-                  ),
-                ].indexed.map((entry) {
-                  final (i, data) = entry;
-                  return StaggeredEntrance(
-                    slot: 2 + i,
-                    child: _ModernStatTile(data: data),
-                  );
-                }).toList(),
+                          title: 'Artworks Completed',
+                          value: '${gallery.completedIds.length}',
+                          subtitle:
+                              'Masterpieces finished and saved to your collection.',
+                          icon: Icons.palette_rounded,
+                          color: const Color(0xFF00B894),
+                          actionLabel: 'View My Gallery',
+                          onAction: () {
+                            Navigator.of(context).pop();
+                            Navigator.push(
+                              context,
+                              fadeThroughRoute(
+                                const GalleryScreen(),
+                                name: 'gallery',
+                              ),
+                            );
+                          },
+                        ),
+                      ),
+                      _StatTileData(
+                        icon: Icons.grid_4x4_rounded,
+                        gradient: const [Color(0xFF6C5CE7), Color(0xFFA29BFE)],
+                        color: const Color(0xFF6C5CE7),
+                        label: 'Cells colored',
+                        value: settings.lifetimeCellsColored,
+                        onTap: () => _showStatDetailSheet(
+                          context,
+                          title: 'Cells Colored',
+                          value: '${settings.lifetimeCellsColored}',
+                          subtitle:
+                              'Every single colored pixel brings your artwork to life. Keep tapping to create beauty!',
+                          icon: Icons.grid_4x4_rounded,
+                          color: const Color(0xFF6C5CE7),
+                        ),
+                      ),
+                      _StatTileData(
+                        icon: Icons.local_fire_department_rounded,
+                        gradient: const [Color(0xFFFF7675), Color(0xFFD63031)],
+                        color: const Color(0xFFFF7675),
+                        label: 'Current streak',
+                        value: gallery.dailyStreak,
+                        onTap: () => _showStatDetailSheet(
+                          context,
+                          title: 'Current Streak',
+                          value: '${gallery.dailyStreak} Days',
+                          subtitle:
+                              'Color at least one artwork each day to maintain your streak and earn diamond bonuses!',
+                          icon: Icons.local_fire_department_rounded,
+                          color: const Color(0xFFFF7675),
+                        ),
+                      ),
+                      _StatTileData(
+                        icon: Icons.emoji_events_rounded,
+                        gradient: const [Color(0xFFFDCB6E), Color(0xFFE17055)],
+                        color: const Color(0xFFFFB300),
+                        label: 'Best streak',
+                        value: gallery.bestStreak,
+                        onTap: () => _showStatDetailSheet(
+                          context,
+                          title: 'Best Daily Streak',
+                          value: '${gallery.bestStreak} Days',
+                          subtitle:
+                              'Your highest historical daily streak. Challenge yourself to set a brand new record!',
+                          icon: Icons.emoji_events_rounded,
+                          color: const Color(0xFFFFB300),
+                        ),
+                      ),
+                      _StatTileData(
+                        icon: Icons.diamond_rounded,
+                        gradient: const [Color(0xFFFF9F43), Color(0xFFFF5252)],
+                        color: const Color(0xFFFF9F43),
+                        label: 'Diamonds',
+                        value: settings.diamondsAvailable,
+                        onTap: () => _showStatDetailSheet(
+                          context,
+                          title: 'Diamonds Balance',
+                          value: '${settings.diamondsAvailable} 💎',
+                          subtitle:
+                              'Use diamonds to unlock premium artworks, hints, bombs, and magical paint tools.',
+                          icon: Icons.diamond_rounded,
+                          color: const Color(0xFFFF9F43),
+                          actionLabel: EconomyConfigService().isShopEnabled
+                              ? 'Open Diamond Shop'
+                              : null,
+                          onAction: EconomyConfigService().isShopEnabled
+                              ? () {
+                                  Navigator.of(context).pop();
+                                  DiamondShopSheet.show(context);
+                                }
+                              : null,
+                        ),
+                      ),
+                      _StatTileData(
+                        icon: Icons.stars_rounded,
+                        gradient: const [Color(0xFF8A2BE2), Color(0xFFDA22FF)],
+                        color: const Color(0xFF8A2BE2),
+                        label: 'Total XP',
+                        value: settings.totalXp,
+                        onTap: () => _showStatDetailSheet(
+                          context,
+                          title: 'Lifetime XP',
+                          value: '${settings.totalXp} XP',
+                          subtitle:
+                              'Earn XP by coloring cells, completing artworks, and keeping up daily streaks.',
+                          icon: Icons.stars_rounded,
+                          color: const Color(0xFF8A2BE2),
+                        ),
+                      ),
+                    ].indexed.map((entry) {
+                      final (i, data) = entry;
+                      return StaggeredEntrance(
+                        slot: 2 + i,
+                        child: _ModernStatTile(data: data),
+                      );
+                    }).toList(),
               ),
 
               const SizedBox(height: 28),
@@ -719,7 +750,9 @@ class _ProfileScreenState extends State<ProfileScreen>
                         Icon(
                           Icons.military_tech_rounded,
                           size: 22,
-                          color: isDark ? Colors.white70 : const Color(0xFF4A4E69),
+                          color: isDark
+                              ? Colors.white70
+                              : const Color(0xFF4A4E69),
                         ),
                         const SizedBox(width: 8),
                         Text(
@@ -727,7 +760,9 @@ class _ProfileScreenState extends State<ProfileScreen>
                           style: TextStyle(
                             fontSize: 18,
                             fontWeight: FontWeight.bold,
-                            color: isDark ? Colors.white : const Color(0xFF1E1E2D),
+                            color: isDark
+                                ? Colors.white
+                                : const Color(0xFF1E1E2D),
                           ),
                         ),
                         const Spacer(),
@@ -740,7 +775,9 @@ class _ProfileScreenState extends State<ProfileScreen>
                             color: AppStyle.primary.withAlpha(isDark ? 50 : 25),
                             borderRadius: BorderRadius.circular(12),
                             border: Border.all(
-                              color: AppStyle.primary.withAlpha(isDark ? 80 : 50),
+                              color: AppStyle.primary.withAlpha(
+                                isDark ? 80 : 50,
+                              ),
                             ),
                           ),
                           child: Row(
@@ -775,8 +812,9 @@ class _ProfileScreenState extends State<ProfileScreen>
                         builder: (context, val, _) => LinearProgressIndicator(
                           value: val,
                           minHeight: 6,
-                          backgroundColor:
-                              isDark ? Colors.white12 : const Color(0xFFE2E8F0),
+                          backgroundColor: isDark
+                              ? Colors.white12
+                              : const Color(0xFFE2E8F0),
                           valueColor: AlwaysStoppedAnimation(
                             earnedCount == totalAchievements
                                 ? const Color(0xFF10B981)
@@ -799,12 +837,15 @@ class _ProfileScreenState extends State<ProfileScreen>
                     _buildCategoryFilterChip(
                       label: 'All',
                       isSelected: _selectedAchievementCategory == 'all',
-                      onSelected: () => setState(() => _selectedAchievementCategory = 'all'),
+                      onSelected: () =>
+                          setState(() => _selectedAchievementCategory = 'all'),
                       isDark: isDark,
                     ),
                     const SizedBox(width: 8),
                     ...AchievementCategory.values.map((cat) {
-                      final count = allMetas.where((m) => m.category == cat.id).length;
+                      final count = allMetas
+                          .where((m) => m.category == cat.id)
+                          .length;
                       if (count == 0) return const SizedBox.shrink();
                       return Padding(
                         padding: const EdgeInsets.only(right: 8),
@@ -812,7 +853,9 @@ class _ProfileScreenState extends State<ProfileScreen>
                           label: cat.label,
                           icon: cat.icon,
                           isSelected: _selectedAchievementCategory == cat.id,
-                          onSelected: () => setState(() => _selectedAchievementCategory = cat.id),
+                          onSelected: () => setState(
+                            () => _selectedAchievementCategory = cat.id,
+                          ),
                           isDark: isDark,
                         ),
                       );
@@ -824,31 +867,46 @@ class _ProfileScreenState extends State<ProfileScreen>
               const SizedBox(height: 14),
 
               // Achievement Badges Grid
-              GridView.count(
-                crossAxisCount: 3,
-                shrinkWrap: true,
-                physics: const NeverScrollableScrollPhysics(),
-                mainAxisSpacing: 14,
-                crossAxisSpacing: 12,
-                childAspectRatio: 0.78,
-                children: filteredMetas.indexed.map((entry) {
-                  final (i, meta) = entry;
-                  final isEarned = earned.contains(meta.id);
+              AnimatedSwitcher(
+                duration: Motion.base,
+                switchInCurve: Motion.standard,
+                switchOutCurve: Curves.easeIn,
+                transitionBuilder: (child, anim) => FadeTransition(
+                  opacity: anim,
+                  child: ScaleTransition(
+                    scale: Tween<double>(begin: 0.97, end: 1.0).animate(anim),
+                    child: child,
+                  ),
+                ),
+                child: GridView.count(
+                  key: ValueKey(_selectedAchievementCategory),
+                  crossAxisCount: Responsive.badgeColumns(
+                    MediaQuery.sizeOf(context).width,
+                  ),
+                  shrinkWrap: true,
+                  physics: const NeverScrollableScrollPhysics(),
+                  mainAxisSpacing: 14,
+                  crossAxisSpacing: 12,
+                  childAspectRatio: 0.78,
+                  children: filteredMetas.indexed.map((entry) {
+                    final (i, meta) = entry;
+                    final isEarned = earned.contains(meta.id);
 
-                  return StaggeredEntrance(
-                    slot: 9 + i,
-                    child: _AchievementBadgeTile(
-                      meta: meta,
-                      earned: isEarned,
-                      onTap: () => _showAchievementDetailSheet(
-                        context,
+                    return StaggeredEntrance(
+                      slot: 9 + i,
+                      child: _AchievementBadgeTile(
                         meta: meta,
                         earned: isEarned,
-                        onCelebrate: isEarned ? _triggerCelebration : null,
+                        onTap: () => _showAchievementDetailSheet(
+                          context,
+                          meta: meta,
+                          earned: isEarned,
+                          onCelebrate: isEarned ? _triggerCelebration : null,
+                        ),
                       ),
-                    ),
-                  );
-                }).toList(),
+                    );
+                  }).toList(),
+                ),
               ),
             ],
           ),
@@ -864,7 +922,11 @@ class _ProfileScreenState extends State<ProfileScreen>
     );
   }
 
-  Widget _buildUpgradeVipPassCard(BuildContext context, bool isDark, AppSettingsProvider settings) {
+  Widget _buildUpgradeVipPassCard(
+    BuildContext context,
+    bool isDark,
+    AppSettingsProvider settings,
+  ) {
     final eco = EconomyConfigService().currentConfig.paywall;
     final showVipPass = eco.isVipSubscriptionEnabled && !settings.isProUser;
 
@@ -900,10 +962,7 @@ class _ProfileScreenState extends State<ProfileScreen>
                 offset: const Offset(0, 4),
               ),
             ],
-            border: Border.all(
-              color: Colors.white.withAlpha(50),
-              width: 1.2,
-            ),
+            border: Border.all(color: Colors.white.withAlpha(50), width: 1.2),
           ),
           child: Row(
             children: [
@@ -935,16 +994,16 @@ class _ProfileScreenState extends State<ProfileScreen>
                     SizedBox(height: 2),
                     Text(
                       'Unlock all artworks, 64x64 grids & zero ads',
-                      style: TextStyle(
-                        fontSize: 12,
-                        color: Colors.white70,
-                      ),
+                      style: TextStyle(fontSize: 12, color: Colors.white70),
                     ),
                   ],
                 ),
               ),
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 8,
+                ),
                 decoration: BoxDecoration(
                   color: const Color(0xFFFFD700),
                   borderRadius: BorderRadius.circular(12),
@@ -972,7 +1031,11 @@ class _ProfileScreenState extends State<ProfileScreen>
     );
   }
 
-  Widget _buildStudioSection(BuildContext context, bool isDark, GalleryProvider gallery) {
+  Widget _buildStudioSection(
+    BuildContext context,
+    bool isDark,
+    GalleryProvider gallery,
+  ) {
     return Row(
       children: [
         // 1. Draw Canvas Card
@@ -996,7 +1059,9 @@ class _ProfileScreenState extends State<ProfileScreen>
                 ),
                 borderRadius: BorderRadius.circular(20),
                 border: Border.all(
-                  color: isDark ? const Color(0xFF9D4EDD).withAlpha(90) : Colors.white.withAlpha(60),
+                  color: isDark
+                      ? const Color(0xFF9D4EDD).withAlpha(90)
+                      : Colors.white.withAlpha(60),
                   width: 1.2,
                 ),
                 boxShadow: [
@@ -1027,7 +1092,10 @@ class _ProfileScreenState extends State<ProfileScreen>
                         ),
                       ),
                       Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2.5),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 7,
+                          vertical: 2.5,
+                        ),
                         decoration: BoxDecoration(
                           color: Colors.white.withAlpha(30),
                           borderRadius: BorderRadius.circular(8),
@@ -1098,7 +1166,9 @@ class _ProfileScreenState extends State<ProfileScreen>
                 ),
                 borderRadius: BorderRadius.circular(20),
                 border: Border.all(
-                  color: isDark ? const Color(0xFF00CEC9).withAlpha(80) : Colors.white.withAlpha(60),
+                  color: isDark
+                      ? const Color(0xFF00CEC9).withAlpha(80)
+                      : Colors.white.withAlpha(60),
                   width: 1.2,
                 ),
                 boxShadow: [
@@ -1129,7 +1199,10 @@ class _ProfileScreenState extends State<ProfileScreen>
                         ),
                       ),
                       Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2.5),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 7,
+                          vertical: 2.5,
+                        ),
                         decoration: BoxDecoration(
                           color: Colors.white.withAlpha(30),
                           borderRadius: BorderRadius.circular(8),
@@ -1242,7 +1315,9 @@ class _ProfileScreenState extends State<ProfileScreen>
                         style: TextStyle(
                           fontSize: 18,
                           fontWeight: FontWeight.w800,
-                          color: isDark ? Colors.white : const Color(0xFF1E1E2D),
+                          color: isDark
+                              ? Colors.white
+                              : const Color(0xFF1E1E2D),
                         ),
                       ),
                       const SizedBox(height: 2),
@@ -1267,7 +1342,8 @@ class _ProfileScreenState extends State<ProfileScreen>
               icon: Icons.brush_rounded,
               gradient: const [Color(0xFF8A2387), Color(0xFFE94057)],
               title: 'Create Your Own',
-              subtitle: 'Blank canvas with custom grid sizes & 8-bit retro palettes',
+              subtitle:
+                  'Blank canvas with custom grid sizes & 8-bit retro palettes',
               onTap: () {
                 Navigator.pop(ctx);
                 CameraScreen.showBlankCanvasDialog(context);
@@ -1342,7 +1418,9 @@ class _ProfileScreenState extends State<ProfileScreen>
           color: isDark ? const Color(0xFF242438) : const Color(0xFFF7F8FC),
           borderRadius: BorderRadius.circular(18),
           border: Border.all(
-            color: isDark ? Colors.white.withAlpha(16) : Colors.black.withAlpha(10),
+            color: isDark
+                ? Colors.white.withAlpha(16)
+                : Colors.black.withAlpha(10),
           ),
         ),
         child: Row(
@@ -1414,14 +1492,8 @@ class _ProfileScreenState extends State<ProfileScreen>
         decoration: BoxDecoration(
           gradient: LinearGradient(
             colors: isDark
-                ? [
-                    const Color(0xFF1F223D),
-                    const Color(0xFF2B1F45),
-                  ]
-                : [
-                    const Color(0xFFEEF2FF),
-                    const Color(0xFFF3E8FF),
-                  ],
+                ? [const Color(0xFF1F223D), const Color(0xFF2B1F45)]
+                : [const Color(0xFFEEF2FF), const Color(0xFFF3E8FF)],
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
           ),
@@ -1576,7 +1648,9 @@ class _ProfileScreenState extends State<ProfileScreen>
               padding: const EdgeInsets.fromLTRB(24, 16, 24, 32),
               decoration: BoxDecoration(
                 color: isDark ? const Color(0xFF1E1E2E) : Colors.white,
-                borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
+                borderRadius: const BorderRadius.vertical(
+                  top: Radius.circular(28),
+                ),
                 boxShadow: [
                   BoxShadow(
                     color: Colors.black.withAlpha(isDark ? 100 : 30),
@@ -1625,24 +1699,29 @@ class _ProfileScreenState extends State<ProfileScreen>
                                 ? Image.network(
                                     photoUrl,
                                     fit: BoxFit.cover,
-                                    errorBuilder: (ctx, err, stack) => Container(
-                                      color: flavor.primary.withAlpha(50),
-                                      alignment: Alignment.center,
-                                      child: Text(
-                                        displayName.isNotEmpty ? displayName[0].toUpperCase() : 'P',
-                                        style: TextStyle(
-                                          fontSize: 24,
-                                          fontWeight: FontWeight.w900,
-                                          color: flavor.primary,
+                                    errorBuilder: (ctx, err, stack) =>
+                                        Container(
+                                          color: flavor.primary.withAlpha(50),
+                                          alignment: Alignment.center,
+                                          child: Text(
+                                            displayName.isNotEmpty
+                                                ? displayName[0].toUpperCase()
+                                                : 'P',
+                                            style: TextStyle(
+                                              fontSize: 24,
+                                              fontWeight: FontWeight.w900,
+                                              color: flavor.primary,
+                                            ),
+                                          ),
                                         ),
-                                      ),
-                                    ),
                                   )
                                 : Container(
                                     color: flavor.primary.withAlpha(50),
                                     alignment: Alignment.center,
                                     child: Text(
-                                      displayName.isNotEmpty ? displayName[0].toUpperCase() : 'P',
+                                      displayName.isNotEmpty
+                                          ? displayName[0].toUpperCase()
+                                          : 'P',
                                       style: TextStyle(
                                         fontSize: 24,
                                         fontWeight: FontWeight.w900,
@@ -1665,7 +1744,9 @@ class _ProfileScreenState extends State<ProfileScreen>
                                       style: TextStyle(
                                         fontSize: 18,
                                         fontWeight: FontWeight.w800,
-                                        color: isDark ? Colors.white : const Color(0xFF1E1E2D),
+                                        color: isDark
+                                            ? Colors.white
+                                            : const Color(0xFF1E1E2D),
                                       ),
                                       overflow: TextOverflow.ellipsis,
                                     ),
@@ -1673,10 +1754,16 @@ class _ProfileScreenState extends State<ProfileScreen>
                                   if (settings.isLifetimePro) ...[
                                     const SizedBox(width: 6),
                                     Container(
-                                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 6,
+                                        vertical: 2,
+                                      ),
                                       decoration: BoxDecoration(
                                         gradient: const LinearGradient(
-                                          colors: [Color(0xFFFFD700), Color(0xFFFF9D2E)],
+                                          colors: [
+                                            Color(0xFFFFD700),
+                                            Color(0xFFFF9D2E),
+                                          ],
                                         ),
                                         borderRadius: BorderRadius.circular(6),
                                       ),
@@ -1692,10 +1779,16 @@ class _ProfileScreenState extends State<ProfileScreen>
                                   ] else if (settings.isPlusActive) ...[
                                     const SizedBox(width: 6),
                                     Container(
-                                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 6,
+                                        vertical: 2,
+                                      ),
                                       decoration: BoxDecoration(
                                         gradient: const LinearGradient(
-                                          colors: [Color(0xFF9D4EDD), Color(0xFF7B2CBF)],
+                                          colors: [
+                                            Color(0xFF9D4EDD),
+                                            Color(0xFF7B2CBF),
+                                          ],
                                         ),
                                         borderRadius: BorderRadius.circular(6),
                                       ),
@@ -1711,7 +1804,10 @@ class _ProfileScreenState extends State<ProfileScreen>
                                   ] else if (settings.isRemoveAds) ...[
                                     const SizedBox(width: 6),
                                     Container(
-                                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 6,
+                                        vertical: 2,
+                                      ),
                                       decoration: BoxDecoration(
                                         color: const Color(0xFF10B981),
                                         borderRadius: BorderRadius.circular(6),
@@ -1734,7 +1830,9 @@ class _ProfileScreenState extends State<ProfileScreen>
                                   email,
                                   style: TextStyle(
                                     fontSize: 12.5,
-                                    color: isDark ? Colors.white60 : Colors.black54,
+                                    color: isDark
+                                        ? Colors.white60
+                                        : Colors.black54,
                                   ),
                                   overflow: TextOverflow.ellipsis,
                                 ),
@@ -1742,7 +1840,11 @@ class _ProfileScreenState extends State<ProfileScreen>
                               const SizedBox(height: 4),
                               Row(
                                 children: [
-                                  const Icon(Icons.cloud_done_rounded, size: 13, color: Color(0xFF00C853)),
+                                  const Icon(
+                                    Icons.cloud_done_rounded,
+                                    size: 13,
+                                    color: Color(0xFF00C853),
+                                  ),
                                   const SizedBox(width: 4),
                                   Text(
                                     'Firestore Synced${user?.uid != null ? ' • ID: ${user!.uid.substring(0, 6)}...' : ''}',
@@ -1766,10 +1868,14 @@ class _ProfileScreenState extends State<ProfileScreen>
                     Container(
                       padding: const EdgeInsets.all(14),
                       decoration: BoxDecoration(
-                        color: isDark ? Colors.white.withAlpha(12) : const Color(0xFFF3F4F9),
+                        color: isDark
+                            ? Colors.white.withAlpha(12)
+                            : const Color(0xFFF3F4F9),
                         borderRadius: BorderRadius.circular(16),
                         border: Border.all(
-                          color: isDark ? Colors.white.withAlpha(20) : Colors.black.withAlpha(10),
+                          color: isDark
+                              ? Colors.white.withAlpha(20)
+                              : Colors.black.withAlpha(10),
                         ),
                       ),
                       child: Column(
@@ -1777,11 +1883,31 @@ class _ProfileScreenState extends State<ProfileScreen>
                           Row(
                             mainAxisAlignment: MainAxisAlignment.spaceAround,
                             children: [
-                              _buildMiniSyncStat('Completed', '${gallery.completedIds.length} 🎨', isDark),
-                              Container(width: 1, height: 26, color: isDark ? Colors.white24 : Colors.black12),
-                              _buildMiniSyncStat('Favorites', '${gallery.favoriteIds.length} ❤️', isDark),
-                              Container(width: 1, height: 26, color: isDark ? Colors.white24 : Colors.black12),
-                              _buildMiniSyncStat('Diamonds', '${settings.diamondsAvailable} 💎', isDark),
+                              _buildMiniSyncStat(
+                                'Completed',
+                                '${gallery.completedIds.length} 🎨',
+                                isDark,
+                              ),
+                              Container(
+                                width: 1,
+                                height: 26,
+                                color: isDark ? Colors.white24 : Colors.black12,
+                              ),
+                              _buildMiniSyncStat(
+                                'Favorites',
+                                '${gallery.favoriteIds.length} ❤️',
+                                isDark,
+                              ),
+                              Container(
+                                width: 1,
+                                height: 26,
+                                color: isDark ? Colors.white24 : Colors.black12,
+                              ),
+                              _buildMiniSyncStat(
+                                'Diamonds',
+                                '${settings.diamondsAvailable} 💎',
+                                isDark,
+                              ),
                             ],
                           ),
                           const SizedBox(height: 12),
@@ -1792,11 +1918,20 @@ class _ProfileScreenState extends State<ProfileScreen>
                                   onPressed: auth.isSyncing
                                       ? null
                                       : () async {
-                                          final res = await auth.syncCloudData(settings: settings, gallery: gallery);
-                                          if (res != null && res.success && context.mounted) {
-                                            ScaffoldMessenger.of(context).showSnackBar(
+                                          final res = await auth.syncCloudData(
+                                            settings: settings,
+                                            gallery: gallery,
+                                          );
+                                          if (res != null &&
+                                              res.success &&
+                                              context.mounted) {
+                                            ScaffoldMessenger.of(
+                                              context,
+                                            ).showSnackBar(
                                               const SnackBar(
-                                                content: Text('All progress synced to cloud! ✨'),
+                                                content: Text(
+                                                  'All progress synced to cloud! ✨',
+                                                ),
                                                 duration: Duration(seconds: 2),
                                               ),
                                             );
@@ -1806,14 +1941,24 @@ class _ProfileScreenState extends State<ProfileScreen>
                                       ? const SizedBox(
                                           width: 15,
                                           height: 15,
-                                          child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                                          child: CircularProgressIndicator(
+                                            strokeWidth: 2,
+                                            color: Colors.white,
+                                          ),
                                         )
-                                      : const Icon(Icons.sync_rounded, size: 17),
-                                  label: Text(auth.isSyncing ? 'Syncing...' : 'Sync Now'),
+                                      : const Icon(
+                                          Icons.sync_rounded,
+                                          size: 17,
+                                        ),
+                                  label: Text(
+                                    auth.isSyncing ? 'Syncing...' : 'Sync Now',
+                                  ),
                                   style: ElevatedButton.styleFrom(
                                     backgroundColor: flavor.primary,
                                     foregroundColor: Colors.white,
-                                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(12),
+                                    ),
                                   ),
                                 ),
                               ),
@@ -1828,18 +1973,23 @@ class _ProfileScreenState extends State<ProfileScreen>
                     // Membership Status Card
                     Container(
                       margin: const EdgeInsets.only(bottom: 12),
-                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 12,
+                      ),
                       decoration: BoxDecoration(
-                        color: isDark ? Colors.white.withAlpha(10) : const Color(0xFFF3F4F9),
+                        color: isDark
+                            ? Colors.white.withAlpha(10)
+                            : const Color(0xFFF3F4F9),
                         borderRadius: BorderRadius.circular(14),
                         border: Border.all(
                           color: settings.isLifetimePro
                               ? const Color(0xFFFFD700).withAlpha(120)
                               : settings.isPlusActive
-                                  ? const Color(0xFF9D4EDD).withAlpha(120)
-                                  : isDark
-                                      ? Colors.white12
-                                      : Colors.black12,
+                              ? const Color(0xFF9D4EDD).withAlpha(120)
+                              : isDark
+                              ? Colors.white12
+                              : Colors.black12,
                         ),
                       ),
                       child: Row(
@@ -1848,18 +1998,18 @@ class _ProfileScreenState extends State<ProfileScreen>
                             settings.isLifetimePro
                                 ? Icons.workspace_premium_rounded
                                 : settings.isPlusActive
-                                    ? Icons.stars_rounded
-                                    : settings.isRemoveAds
-                                        ? Icons.shield_rounded
-                                        : Icons.lock_outline_rounded,
+                                ? Icons.stars_rounded
+                                : settings.isRemoveAds
+                                ? Icons.shield_rounded
+                                : Icons.lock_outline_rounded,
                             size: 22,
                             color: settings.isLifetimePro
                                 ? const Color(0xFFFFD700)
                                 : settings.isPlusActive
-                                    ? const Color(0xFF9D4EDD)
-                                    : settings.isRemoveAds
-                                        ? const Color(0xFF10B981)
-                                        : Colors.grey,
+                                ? const Color(0xFF9D4EDD)
+                                : settings.isRemoveAds
+                                ? const Color(0xFF10B981)
+                                : Colors.grey,
                           ),
                           const SizedBox(width: 12),
                           Expanded(
@@ -1870,14 +2020,16 @@ class _ProfileScreenState extends State<ProfileScreen>
                                   settings.isLifetimePro
                                       ? 'Lifetime VIP Pass'
                                       : settings.isPlusActive
-                                          ? 'Plus VIP Subscription'
-                                          : settings.isRemoveAds
-                                              ? 'Ad-Free Tier'
-                                              : 'Free Tier',
+                                      ? 'Plus VIP Subscription'
+                                      : settings.isRemoveAds
+                                      ? 'Ad-Free Tier'
+                                      : 'Free Tier',
                                   style: TextStyle(
                                     fontSize: 13.5,
                                     fontWeight: FontWeight.w700,
-                                    color: isDark ? Colors.white : const Color(0xFF1E1E2D),
+                                    color: isDark
+                                        ? Colors.white
+                                        : const Color(0xFF1E1E2D),
                                   ),
                                 ),
                                 const SizedBox(height: 2),
@@ -1885,13 +2037,15 @@ class _ProfileScreenState extends State<ProfileScreen>
                                   settings.isLifetimePro
                                       ? 'Permanent access to all features'
                                       : settings.isPlusActive
-                                          ? '${settings.plusDaysRemaining} days left (${settings.plusExpiryDate != null ? DateFormat.yMMMd().format(settings.plusExpiryDate!) : ""})'
-                                          : settings.isRemoveAds
-                                              ? 'All ads permanently removed'
-                                              : 'Upgrade for VIP art & 0 ads',
+                                      ? '${settings.plusDaysRemaining} days left (${settings.plusExpiryDate != null ? DateFormat.yMMMd().format(settings.plusExpiryDate!) : ""})'
+                                      : settings.isRemoveAds
+                                      ? 'All ads permanently removed'
+                                      : 'Upgrade for VIP art & 0 ads',
                                   style: TextStyle(
                                     fontSize: 11.5,
-                                    color: isDark ? Colors.white60 : Colors.black54,
+                                    color: isDark
+                                        ? Colors.white60
+                                        : Colors.black54,
                                   ),
                                 ),
                               ],
@@ -1904,12 +2058,22 @@ class _ProfileScreenState extends State<ProfileScreen>
                                 Navigator.push(
                                   context,
                                   fadeThroughRoute(
-                                    const PaywallScreen(source: 'profile_status_card'),
+                                    const PaywallScreen(
+                                      source: 'profile_status_card',
+                                    ),
                                   ),
                                 );
                               },
-                              style: TextButton.styleFrom(padding: EdgeInsets.zero),
-                              child: const Text('Upgrade', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+                              style: TextButton.styleFrom(
+                                padding: EdgeInsets.zero,
+                              ),
+                              child: const Text(
+                                'Upgrade',
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
                             ),
                         ],
                       ),
@@ -1923,11 +2087,23 @@ class _ProfileScreenState extends State<ProfileScreen>
                           Navigator.of(sheetContext).pop();
                           auth.signOut(settings: settings);
                         },
-                        icon: const Icon(Icons.logout_rounded, size: 16, color: Colors.redAccent),
-                        label: const Text('Sign Out', style: TextStyle(color: Colors.redAccent)),
+                        icon: const Icon(
+                          Icons.logout_rounded,
+                          size: 16,
+                          color: Colors.redAccent,
+                        ),
+                        label: const Text(
+                          'Sign Out',
+                          style: TextStyle(color: Colors.redAccent),
+                        ),
                         style: OutlinedButton.styleFrom(
-                          side: const BorderSide(color: Colors.redAccent, width: 1.2),
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                          side: const BorderSide(
+                            color: Colors.redAccent,
+                            width: 1.2,
+                          ),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
                           padding: const EdgeInsets.symmetric(vertical: 10),
                         ),
                       ),
@@ -1939,11 +2115,18 @@ class _ProfileScreenState extends State<ProfileScreen>
                       height: 58,
                       decoration: BoxDecoration(
                         gradient: LinearGradient(
-                          colors: [flavor.primary.withAlpha(50), flavor.primary.withAlpha(20)],
+                          colors: [
+                            flavor.primary.withAlpha(50),
+                            flavor.primary.withAlpha(20),
+                          ],
                         ),
                         shape: BoxShape.circle,
                       ),
-                      child: Icon(Icons.cloud_upload_outlined, size: 28, color: flavor.primary),
+                      child: Icon(
+                        Icons.cloud_upload_outlined,
+                        size: 28,
+                        color: flavor.primary,
+                      ),
                     ),
                     const SizedBox(height: 12),
                     Text(
@@ -1969,10 +2152,15 @@ class _ProfileScreenState extends State<ProfileScreen>
                     ElevatedButton.icon(
                       onPressed: () async {
                         Navigator.of(sheetContext).pop();
-                        final success = await auth.signInWithGoogle(settings: settings, gallery: gallery);
+                        final success = await auth.signInWithGoogle(
+                          settings: settings,
+                          gallery: gallery,
+                        );
                         if (success && context.mounted) {
                           ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(content: Text('Signed in with Google! 🎨')),
+                            const SnackBar(
+                              content: Text('Signed in with Google! 🎨'),
+                            ),
                           );
                         }
                       },
@@ -1982,7 +2170,9 @@ class _ProfileScreenState extends State<ProfileScreen>
                         backgroundColor: flavor.primary,
                         foregroundColor: Colors.white,
                         minimumSize: const Size.fromHeight(46),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(14),
+                        ),
                       ),
                     ),
                     const SizedBox(height: 10),
@@ -1996,7 +2186,9 @@ class _ProfileScreenState extends State<ProfileScreen>
                       label: const Text('Continue with Email'),
                       style: OutlinedButton.styleFrom(
                         minimumSize: const Size.fromHeight(46),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(14),
+                        ),
                       ),
                     ),
                   ],
@@ -2010,7 +2202,10 @@ class _ProfileScreenState extends State<ProfileScreen>
   }
 
   /// Displays the Level Perks modal bottom sheet.
-  void _showLevelPerksSheet(BuildContext context, AppSettingsProvider settings) {
+  void _showLevelPerksSheet(
+    BuildContext context,
+    AppSettingsProvider settings,
+  ) {
     HapticFeedback.lightImpact();
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
@@ -2134,7 +2329,9 @@ class _ProfileScreenState extends State<ProfileScreen>
                             style: TextStyle(
                               fontSize: 15,
                               fontWeight: FontWeight.bold,
-                              color: isDark ? Colors.white : const Color(0xFF1E1E2D),
+                              color: isDark
+                                  ? Colors.white
+                                  : const Color(0xFF1E1E2D),
                             ),
                           ),
                         ],
@@ -2425,7 +2622,9 @@ class _ProfileScreenState extends State<ProfileScreen>
               Container(
                 padding: const EdgeInsets.all(14),
                 decoration: BoxDecoration(
-                  color: isDark ? Colors.white.withAlpha(10) : const Color(0xFFF1F5F9),
+                  color: isDark
+                      ? Colors.white.withAlpha(10)
+                      : const Color(0xFFF1F5F9),
                   borderRadius: BorderRadius.circular(16),
                   border: Border.all(
                     color: isDark ? Colors.white12 : const Color(0xFFE2E8F0),
@@ -2447,7 +2646,9 @@ class _ProfileScreenState extends State<ProfileScreen>
                             style: TextStyle(
                               fontSize: 13,
                               fontWeight: FontWeight.w600,
-                              color: isDark ? Colors.white70 : const Color(0xFF334155),
+                              color: isDark
+                                  ? Colors.white70
+                                  : const Color(0xFF334155),
                             ),
                           ),
                         ),
@@ -2474,68 +2675,86 @@ class _ProfileScreenState extends State<ProfileScreen>
                     ),
                     if (!earned) ...[
                       const SizedBox(height: 12),
-                      Builder(builder: (context) {
-                        final gallery = context.read<GalleryProvider>();
-                        final settings = context.read<AppSettingsProvider>();
-                        final storage = context.read<LocalStorageService>();
-                        final achieveService = AchievementService();
-                        final item = achieveService.achievements.firstWhere(
-                          (a) => a.id == meta.id,
-                          orElse: () => AchievementItem(
-                            id: meta.id,
-                            title: meta.title,
-                            description: meta.description,
-                            howToUnlock: meta.howToUnlock,
-                            metricType: meta.metricType,
-                            targetValue: meta.targetValue,
-                          ),
-                        );
-                        final p = achieveService.getProgressForItem(
-                          item,
-                          completedArts: gallery.completedIds.length,
-                          dailyStreak: gallery.dailyStreak,
-                          playerLevel: settings.playerLevel,
-                          bombsUsed: storage.getInt('bombs_used_count', defaultValue: 0),
-                          wandsUsed: storage.getInt('wands_used_count', defaultValue: 0),
-                          customArtsCreated: storage.getInt('custom_arts_created_count', defaultValue: 0),
-                        );
-                        return Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Row(
-                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                              children: [
-                                Text(
-                                  'Progress: ${p.current} / ${p.target}',
-                                  style: TextStyle(
-                                    fontSize: 12,
-                                    fontWeight: FontWeight.w600,
-                                    color: isDark ? Colors.white70 : Colors.black87,
-                                  ),
-                                ),
-                                Text(
-                                  '${(p.progress * 100).toInt()}%',
-                                  style: TextStyle(
-                                    fontSize: 12,
-                                    fontWeight: FontWeight.bold,
-                                    color: AppStyle.primary,
-                                  ),
-                                ),
-                              ],
+                      Builder(
+                        builder: (context) {
+                          final gallery = context.read<GalleryProvider>();
+                          final settings = context.read<AppSettingsProvider>();
+                          final storage = context.read<LocalStorageService>();
+                          final achieveService = AchievementService();
+                          final item = achieveService.achievements.firstWhere(
+                            (a) => a.id == meta.id,
+                            orElse: () => AchievementItem(
+                              id: meta.id,
+                              title: meta.title,
+                              description: meta.description,
+                              howToUnlock: meta.howToUnlock,
+                              metricType: meta.metricType,
+                              targetValue: meta.targetValue,
                             ),
-                            const SizedBox(height: 6),
-                            ClipRRect(
-                              borderRadius: BorderRadius.circular(4),
-                              child: LinearProgressIndicator(
-                                value: p.progress,
-                                minHeight: 6,
-                                backgroundColor: isDark ? Colors.white12 : Colors.black12,
-                                valueColor: AlwaysStoppedAnimation(AppStyle.primary),
+                          );
+                          final p = achieveService.getProgressForItem(
+                            item,
+                            completedArts: gallery.completedIds.length,
+                            dailyStreak: gallery.dailyStreak,
+                            playerLevel: settings.playerLevel,
+                            bombsUsed: storage.getInt(
+                              'bombs_used_count',
+                              defaultValue: 0,
+                            ),
+                            wandsUsed: storage.getInt(
+                              'wands_used_count',
+                              defaultValue: 0,
+                            ),
+                            customArtsCreated: storage.getInt(
+                              'custom_arts_created_count',
+                              defaultValue: 0,
+                            ),
+                          );
+                          return Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Row(
+                                mainAxisAlignment:
+                                    MainAxisAlignment.spaceBetween,
+                                children: [
+                                  Text(
+                                    'Progress: ${p.current} / ${p.target}',
+                                    style: TextStyle(
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w600,
+                                      color: isDark
+                                          ? Colors.white70
+                                          : Colors.black87,
+                                    ),
+                                  ),
+                                  Text(
+                                    '${(p.progress * 100).toInt()}%',
+                                    style: TextStyle(
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.bold,
+                                      color: AppStyle.primary,
+                                    ),
+                                  ),
+                                ],
                               ),
-                            ),
-                          ],
-                        );
-                      }),
+                              const SizedBox(height: 6),
+                              ClipRRect(
+                                borderRadius: BorderRadius.circular(4),
+                                child: LinearProgressIndicator(
+                                  value: p.progress,
+                                  minHeight: 6,
+                                  backgroundColor: isDark
+                                      ? Colors.white12
+                                      : Colors.black12,
+                                  valueColor: AlwaysStoppedAnimation(
+                                    AppStyle.primary,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          );
+                        },
+                      ),
                     ],
                   ],
                 ),
@@ -2624,7 +2843,9 @@ class _ProfileScreenState extends State<ProfileScreen>
         decoration: BoxDecoration(
           color: isSelected
               ? AppStyle.primary
-              : (isDark ? Colors.white.withAlpha(12) : Colors.black.withAlpha(8)),
+              : (isDark
+                    ? Colors.white.withAlpha(12)
+                    : Colors.black.withAlpha(8)),
           borderRadius: BorderRadius.circular(20),
           border: Border.all(
             color: isSelected
@@ -2639,7 +2860,9 @@ class _ProfileScreenState extends State<ProfileScreen>
               Icon(
                 icon,
                 size: 14,
-                color: isSelected ? Colors.white : (isDark ? Colors.white70 : Colors.black87),
+                color: isSelected
+                    ? Colors.white
+                    : (isDark ? Colors.white70 : Colors.black87),
               ),
               const SizedBox(width: 4),
             ],
@@ -2648,7 +2871,9 @@ class _ProfileScreenState extends State<ProfileScreen>
               style: TextStyle(
                 fontSize: 12,
                 fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
-                color: isSelected ? Colors.white : (isDark ? Colors.white70 : Colors.black87),
+                color: isSelected
+                    ? Colors.white
+                    : (isDark ? Colors.white70 : Colors.black87),
               ),
             ),
           ],
@@ -2753,8 +2978,12 @@ class _LevelPassportCard extends StatelessWidget {
                                   boxShadow: [
                                     BoxShadow(
                                       color: isAuthenticated
-                                          ? const Color(0xFF69F0AE).withAlpha(110)
-                                          : const Color(0xFFFF9D2E).withAlpha(120),
+                                          ? const Color(
+                                              0xFF69F0AE,
+                                            ).withAlpha(110)
+                                          : const Color(
+                                              0xFFFF9D2E,
+                                            ).withAlpha(120),
                                       blurRadius: 16,
                                       spreadRadius: 1,
                                     ),
@@ -2781,30 +3010,38 @@ class _LevelPassportCard extends StatelessWidget {
                                   ),
                                 ),
                                 child: ClipOval(
-                                  child: (isAuthenticated && photoUrl != null && photoUrl.isNotEmpty)
+                                  child:
+                                      (isAuthenticated &&
+                                          photoUrl != null &&
+                                          photoUrl.isNotEmpty)
                                       ? Image.network(
                                           photoUrl,
                                           fit: BoxFit.cover,
                                           width: 56,
                                           height: 56,
-                                          errorBuilder: (context, error, stackTrace) => Center(
-                                            child: Text(
-                                              displayName.isNotEmpty
-                                                  ? displayName[0].toUpperCase()
-                                                  : 'P',
-                                              style: const TextStyle(
-                                                color: Colors.white,
-                                                fontSize: 24,
-                                                fontWeight: FontWeight.w900,
-                                              ),
-                                            ),
-                                          ),
+                                          errorBuilder:
+                                              (context, error, stackTrace) =>
+                                                  Center(
+                                                    child: Text(
+                                                      displayName.isNotEmpty
+                                                          ? displayName[0]
+                                                                .toUpperCase()
+                                                          : 'P',
+                                                      style: const TextStyle(
+                                                        color: Colors.white,
+                                                        fontSize: 24,
+                                                        fontWeight:
+                                                            FontWeight.w900,
+                                                      ),
+                                                    ),
+                                                  ),
                                         )
                                       : Center(
                                           child: isAuthenticated
                                               ? Text(
                                                   displayName.isNotEmpty
-                                                      ? displayName[0].toUpperCase()
+                                                      ? displayName[0]
+                                                            .toUpperCase()
                                                       : 'P',
                                                   style: const TextStyle(
                                                     color: Colors.white,
@@ -2830,13 +3067,22 @@ class _LevelPassportCard extends StatelessWidget {
                                   bottom: -2,
                                   right: -2,
                                   child: Container(
-                                    padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1.5),
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 5,
+                                      vertical: 1.5,
+                                    ),
                                     decoration: BoxDecoration(
                                       gradient: const LinearGradient(
-                                        colors: [Color(0xFFFFE066), Color(0xFFFF9D2E)],
+                                        colors: [
+                                          Color(0xFFFFE066),
+                                          Color(0xFFFF9D2E),
+                                        ],
                                       ),
                                       borderRadius: BorderRadius.circular(10),
-                                      border: Border.all(color: Colors.white, width: 1.5),
+                                      border: Border.all(
+                                        color: Colors.white,
+                                        width: 1.5,
+                                      ),
                                       boxShadow: [
                                         BoxShadow(
                                           color: Colors.black.withAlpha(80),
@@ -2880,7 +3126,10 @@ class _LevelPassportCard extends StatelessWidget {
                                     padding: const EdgeInsets.all(3.5),
                                     decoration: const BoxDecoration(
                                       gradient: LinearGradient(
-                                        colors: [Color(0xFFFFD700), Color(0xFFFF9D2E)],
+                                        colors: [
+                                          Color(0xFFFFD700),
+                                          Color(0xFFFF9D2E),
+                                        ],
                                       ),
                                       shape: BoxShape.circle,
                                     ),
@@ -2906,7 +3155,9 @@ class _LevelPassportCard extends StatelessWidget {
                                   children: [
                                     Flexible(
                                       child: Text(
-                                        isAuthenticated ? displayName : 'Level ${settings.playerLevel}',
+                                        isAuthenticated
+                                            ? displayName
+                                            : 'Level ${settings.playerLevel}',
                                         style: const TextStyle(
                                           color: Colors.white,
                                           fontSize: 20,
@@ -2930,10 +3181,14 @@ class _LevelPassportCard extends StatelessWidget {
                                               Color(0xFFFF9D2E),
                                             ],
                                           ),
-                                          borderRadius: BorderRadius.circular(8),
+                                          borderRadius: BorderRadius.circular(
+                                            8,
+                                          ),
                                           boxShadow: [
                                             BoxShadow(
-                                              color: const Color(0xFFFF9D2E).withAlpha(120),
+                                              color: const Color(
+                                                0xFFFF9D2E,
+                                              ).withAlpha(120),
                                               blurRadius: 6,
                                             ),
                                           ],
@@ -3020,10 +3275,14 @@ class _LevelPassportCard extends StatelessWidget {
                                         vertical: 2.5,
                                       ),
                                       decoration: BoxDecoration(
-                                        color: const Color(0xFF69F0AE).withAlpha(40),
+                                        color: const Color(
+                                          0xFF69F0AE,
+                                        ).withAlpha(40),
                                         borderRadius: BorderRadius.circular(20),
                                         border: Border.all(
-                                          color: const Color(0xFF69F0AE).withAlpha(80),
+                                          color: const Color(
+                                            0xFF69F0AE,
+                                          ).withAlpha(80),
                                           width: 1,
                                         ),
                                       ),
@@ -3036,7 +3295,10 @@ class _LevelPassportCard extends StatelessWidget {
                                               height: 11,
                                               child: CircularProgressIndicator(
                                                 strokeWidth: 1.5,
-                                                valueColor: AlwaysStoppedAnimation<Color>(Color(0xFF69F0AE)),
+                                                valueColor:
+                                                    AlwaysStoppedAnimation<
+                                                      Color
+                                                    >(Color(0xFF69F0AE)),
                                               ),
                                             )
                                           else
@@ -3047,7 +3309,9 @@ class _LevelPassportCard extends StatelessWidget {
                                             ),
                                           const SizedBox(width: 3),
                                           Text(
-                                            auth.isSyncing ? 'Syncing...' : 'Synced',
+                                            auth.isSyncing
+                                                ? 'Syncing...'
+                                                : 'Synced',
                                             style: const TextStyle(
                                               color: Color(0xFF69F0AE),
                                               fontSize: 10,
@@ -3321,9 +3585,7 @@ class _AchievementBadgeTile extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
         decoration: BoxDecoration(
           color: earned
-              ? (isDark
-                  ? meta.shadowColor.withAlpha(20)
-                  : Colors.white)
+              ? (isDark ? meta.shadowColor.withAlpha(20) : Colors.white)
               : (isDark ? Colors.white.withAlpha(6) : const Color(0xFFF1F5F9)),
           borderRadius: BorderRadius.circular(18),
           border: Border.all(
