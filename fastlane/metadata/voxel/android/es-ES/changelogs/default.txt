@@ -1,0 +1,4 @@
+• Optimizado para tablets y plegables con panel lateral, lienzo más amplio y cambio izquierda/derecha
+• Nuevo botón «Buscar» para el color activo y controles rápidos de zoom
+• Exploración más fluida con animaciones de favoritos, filtros suaves y botón Volver arriba
+• Mejoras de rendimiento y corrección de errores

@@ -135,6 +135,14 @@ Upload AAB to Google Play Internal App Sharing
 
 Upload AAB to Google Play Internal Testing track
 
+### android upload_changelogs
+
+```sh
+[bundle exec] fastlane android upload_changelogs
+```
+
+Upload only release notes (changelogs) for a flavor
+
 ----
 
 This README.md is auto-generated and will be re-generated every time [_fastlane_](https://fastlane.tools) is run.

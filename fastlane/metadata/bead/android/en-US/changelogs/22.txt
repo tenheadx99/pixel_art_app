@@ -1,0 +1,4 @@
+• Optimized for tablets & foldables: enjoy a dedicated side-panel palette, bigger bead canvas, and 1-tap left/right panel swap
+• Added active color "Find" shortcut and quick zoom controls for effortless bead placement
+• Polished browsing with animated heart pops, smoother filtering, and a Scroll-to-Top pill
+• General stability and performance improvements

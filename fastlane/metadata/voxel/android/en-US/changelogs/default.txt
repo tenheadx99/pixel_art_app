@@ -1,0 +1,4 @@
+• Built for tablets & foldables: new landscape side-panel workspace, larger 3D voxel canvas, and left/right panel flip
+• Added an active color "Find" button and side zoom controls for faster block coloring
+• Smoother browsing with animated favorite pops, clean filter transitions, and a Scroll-to-Top pill
+• Stability improvements and bug fixes

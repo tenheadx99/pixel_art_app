@@ -1,0 +1,4 @@
+• Upgraded for tablets & foldables with an adaptive side-panel workspace, larger mosaic canvas, and left/right panel toggle
+• Added active color "Find" button and handy zoom controls right beside your tile palette
+• Smoother gallery browsing with animated favorite pops, category transitions, and a Scroll-to-Top button
+• Stability improvements and fixes

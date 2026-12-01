@@ -5,22 +5,12 @@
     
     
       
-      <testcase classname="fastlane.lanes" name="0: default_platform" time="0.000269734">
+      <testcase classname="fastlane.lanes" name="0: default_platform" time="0.000131">
         
       </testcase>
     
       
-      <testcase classname="fastlane.lanes" name="1: flutter pub get" time="1.765316733">
-        
-      </testcase>
-    
-      
-      <testcase classname="fastlane.lanes" name="2: flutter build appbundle --release --flavor sticker -t lib/main_sticker.dart --dart-define\=FLAVOR\=sticker" time="177.160337634">
-        
-      </testcase>
-    
-      
-      <testcase classname="fastlane.lanes" name="3: upload_to_play_store" time="82.852612673">
+      <testcase classname="fastlane.lanes" name="1: upload_to_play_store" time="5.599519">
         
       </testcase>
     

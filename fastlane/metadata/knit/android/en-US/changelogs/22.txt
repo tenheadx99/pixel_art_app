@@ -1,0 +1,4 @@
+• New tablet & foldable layout featuring a cozy side-panel palette, expanded yarn canvas, and left/right panel flip
+• Quickly jump to your next stitch with the new active color "Find" button and side zoom controls
+• Smoother catalog browsing with elastic favorite animations and quick Scroll-to-Top navigation
+• Bug fixes and performance polish

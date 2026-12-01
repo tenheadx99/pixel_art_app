@@ -1,0 +1,4 @@
+• Enhanced for tablets & foldable phones with a new landscape side-panel workspace, larger brick canvas, and left/right panel flip
+• Added quick "Find" button for your active color and smooth zoom controls
+• Smoother browsing with animated favorite pops, filter transitions, and a quick Scroll-to-Top button
+• Performance improvements and bug fixes

@@ -1,0 +1,4 @@
+• New tablet & foldable landscape mode with a sleek side-panel palette, bigger neon canvas, and left/right panel flip
+• Locate your next peg faster with the active color "Find" shortcut and side zoom controls
+• Enhanced browsing with glowing favorite animations, smoother filters, and Scroll-to-Top navigation
+• Performance and stability updates

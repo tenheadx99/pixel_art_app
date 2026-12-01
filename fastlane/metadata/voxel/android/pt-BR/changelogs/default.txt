@@ -1,0 +1,4 @@
+• Otimizado para tablets e dobráveis com painel lateral, tela maior e troca esquerda/direita
+• Novo botão "Localizar" para a cor ativa e controles rápidos de zoom
+• Navegação mais fluida com animações de favoritos, filtros suaves e botão Voltar ao topo
+• Melhorias de desempenho e correções de bugs

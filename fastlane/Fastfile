@@ -583,6 +583,67 @@ platform :android do
     upload_to_play_store(upload_params)
     UI.success("Uploaded to Internal Testing track successfully!")
   end
+
+  desc "Upload only release notes (changelogs) for a flavor"
+  lane :upload_changelogs do |options|
+    flavor = options[:flavor] || UI.user_error!("Pass flavor:<name>")
+    version_code = (options[:version_code] || 22).to_i
+    release_status = options[:release_status] || "draft"
+    track = options[:track] || "production"
+
+    package_names = {
+      "original" => "com.tenhead.pixelyart",
+      "devotional" => "com.tenhead.divinepixels",
+      "anime" => "com.tenhead.animepixels",
+      "pixelcalm" => "com.tenhead.pixelcalm",
+      "diamond" => "com.tenhead.gemart",
+      "bible" => "com.tenhead.bible",
+      "crossStitch" => "com.tenhead.craftcolor",
+      "brick" => "com.tenhead.brickart",
+      "bead" => "com.tenhead.beadart",
+      "knit" => "com.tenhead.knitart",
+      "mosaic" => "com.tenhead.mosaicart",
+      "glow" => "com.tenhead.glowart",
+      "sticker" => "com.tenhead.stickerart",
+      "quilt" => "com.tenhead.quiltart",
+      "voxel" => "com.tenhead.voxelart"
+    }
+
+    package_name = package_names[flavor]
+    UI.user_error!("Unknown flavor: #{flavor}") unless package_name
+
+    play_key = ENV["PLAY_JSON_KEY"] || File.join(PROJECT_ROOT, "play-store-key.json")
+    unless (ENV["PLAY_JSON_KEY"] && !ENV["PLAY_JSON_KEY"].empty?) || File.exist?(play_key)
+      UI.user_error!("Play credentials not found.")
+    end
+
+    metadata_dir = flavor == "original" ? "android" : File.join(flavor, "android")
+    metadata_path = File.join(PROJECT_ROOT, "fastlane", "metadata", metadata_dir)
+
+    upload_params = {
+      package_name: package_name,
+      track: track,
+      release_status: release_status,
+      version_code: version_code,
+      skip_upload_apk: true,
+      skip_upload_aab: true,
+      skip_upload_metadata: true,
+      skip_upload_images: true,
+      skip_upload_screenshots: true,
+      skip_upload_changelogs: false,
+      metadata_path: metadata_path
+    }
+
+    if play_key.strip.start_with?("{")
+      upload_params[:json_key_data] = play_key
+    else
+      upload_params[:json_key] = play_key
+    end
+
+    UI.message("Uploading changelogs for #{flavor} (v#{version_code}, #{package_name})...")
+    upload_to_play_store(upload_params)
+    UI.success("Uploaded changelogs for #{flavor}!")
+  end
 end
 
 

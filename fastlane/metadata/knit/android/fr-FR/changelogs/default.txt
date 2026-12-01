@@ -1,0 +1,4 @@
+• Optimisé pour tablettes et pliables avec panneau latéral, toile agrandie et bascule gauche/droite
+• Nouveau bouton « Trouver » pour la couleur active et contrôles de zoom rapides
+• Navigation plus fluide avec animations de favoris, filtres adoucis et bouton Haut de page
+• Améliorations des performances et corrections de bugs

@@ -1,0 +1,4 @@
+• Improved for tablets & foldables with a spacious patchwork canvas, side-panel palette, and 1-tap left/right panel swap
+• Added active color "Find" shortcut and quick zoom controls for detailed stitching
+• Smoother catalog browsing with animated favorite pops, filter transitions, and a Scroll-to-Top button
+• General performance and stability fixes

@@ -1,0 +1,4 @@
+• Designed for tablets & foldables: enjoy a wider sticker canvas with a dockable side-panel palette and left/right panel flip
+• Added an active color "Find" button and quick zoom controls for easy sticker placement
+• Playful new favorite heart animations, smoother category filtering, and a Scroll-to-Top pill
+• Bug fixes and performance improvements
