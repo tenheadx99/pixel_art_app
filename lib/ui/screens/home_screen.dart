@@ -1,6 +1,10 @@
 import 'dart:math' as math;
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import '../motion.dart';
+import '../widgets/entrance.dart';
+import '../widgets/juicy_animations.dart';
 import '../../data/services/analytics_service.dart';
 import '../../l10n/app_localizations.dart';
 import 'package:provider/provider.dart';
@@ -270,8 +274,21 @@ class _HomeScreenState extends State<HomeScreen> {
           child: Scaffold(
             body: CustomScrollView(
               controller: _scrollController,
+              physics: const BouncingScrollPhysics(
+                parent: AlwaysScrollableScrollPhysics(),
+              ),
               slivers: [
                 _buildHeader(context, gallery, settings),
+                CupertinoSliverRefreshControl(
+                  builder: buildPixelGridRefreshIndicator,
+                  onRefresh: () async {
+                    HapticFeedback.mediumImpact();
+                    await Future.wait([
+                      gallery.resolveDailyArt(),
+                      Future<void>.delayed(const Duration(milliseconds: 450)),
+                    ]);
+                  },
+                ),
                 const SliverToBoxAdapter(
                   child: InAppUpdateCard(),
                 ),
@@ -918,6 +935,7 @@ class _HomeScreenState extends State<HomeScreen> {
               return;
             }
             storage.setBool(claimKey, true);
+            HapticFeedback.mediumImpact();
             final reward = engagement.mysteryGiftDiamonds;
             settings.addDiamonds(reward, source: 'mystery_gift_box');
             _pulseDiamondChip();
@@ -942,15 +960,18 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
             child: Row(
               children: [
-                Container(
-                  width: 44,
-                  height: 44,
-                  decoration: BoxDecoration(
-                    color: const Color(0xFF8B5CF6).withAlpha(30),
-                    shape: BoxShape.circle,
-                  ),
-                  child: const Center(
-                    child: Text('🎁', style: TextStyle(fontSize: 22)),
+                IdleWiggleHop(
+                  enabled: !isClaimed,
+                  child: Container(
+                    width: 44,
+                    height: 44,
+                    decoration: BoxDecoration(
+                      color: const Color(0xFF8B5CF6).withAlpha(30),
+                      shape: BoxShape.circle,
+                    ),
+                    child: const Center(
+                      child: Text('🎁', style: TextStyle(fontSize: 22)),
+                    ),
                   ),
                 ),
                 const SizedBox(width: 12),
@@ -1061,7 +1082,7 @@ class _HomeScreenState extends State<HomeScreen> {
           delegate: SliverChildBuilderDelegate((context, i) {
             final index = start + i;
             final art = catalog[index];
-            return _PixelArtCard(
+            final card = _PixelArtCard(
               art: art,
               index: index,
               isCompleted: gallery.isCompleted(art.id),
@@ -1071,6 +1092,18 @@ class _HomeScreenState extends State<HomeScreen> {
               onTap: () => _openColoring(context, art),
               onFavorite: () => gallery.toggleFavorite(art.id),
             );
+            if (index < 8) {
+              return StaggeredEntrance(
+                key: ValueKey(
+                  'grid_${gallery.selectedCategory}_${gallery.sortBy}_${gallery.searchQuery}_${gallery.favoritesOnly}_$index',
+                ),
+                slot: index,
+                stepMs: 35,
+                maxSlots: 8,
+                child: card,
+              );
+            }
+            return card;
           }, childCount: end - start),
         ),
       );
@@ -1202,129 +1235,245 @@ class _HomeScreenState extends State<HomeScreen> {
       );
     }
 
+    const toolbarH = 62.0;
+    final actualCollapsedHeight = topPadding + toolbarH;
+
     return SliverAppBar(
       expandedHeight: headerHeight,
-      pinned: false,
-      floating: true,
+      toolbarHeight: toolbarH,
+      collapsedHeight: toolbarH,
+      pinned: true,
+      floating: false,
       backgroundColor: Colors.transparent,
-      flexibleSpace: FlexibleSpaceBar(
-        background: Container(
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-              colors: AppStyle.headerGradient,
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-            ),
-            borderRadius: const BorderRadius.only(
-              bottomLeft: Radius.circular(28),
-              bottomRight: Radius.circular(28),
-            ),
-          ),
-          child: Stack(
-            children: [
-              Positioned(
-                top: -20,
-                right: -20,
-                child: _buildDecoCircle(120, Colors.white.withAlpha(10)),
+      surfaceTintColor: Colors.transparent,
+      elevation: 0,
+      flexibleSpace: LayoutBuilder(
+        builder: (context, constraints) {
+          final currentHeight = constraints.maxHeight;
+          final span =
+              (headerHeight - actualCollapsedHeight).clamp(1.0, 1000.0);
+          final collapseRatio =
+              ((headerHeight - currentHeight) / span).clamp(0.0, 1.0);
+          // Mutually exclusive fade ranges so expanded and collapsed headers
+          // never overlap at intermediate scroll positions.
+          final expandedOpacity =
+              (1.0 - collapseRatio * 2.0).clamp(0.0, 1.0);
+          final collapsedOpacity =
+              ((collapseRatio - 0.55) / 0.45).clamp(0.0, 1.0);
+
+          return Container(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                colors: AppStyle.headerGradient,
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
               ),
-              Positioned(
-                bottom: -30,
-                left: -30,
-                child: _buildDecoCircle(100, Colors.white.withAlpha(8)),
+              borderRadius: BorderRadius.only(
+                bottomLeft: Radius.circular(28 * (1.0 - collapseRatio * 0.5)),
+                bottomRight: Radius.circular(28 * (1.0 - collapseRatio * 0.5)),
               ),
-              Padding(
-                padding: EdgeInsets.only(
-                  top: topPadding + 12,
-                  left: isExpanded ? 24 : 20,
-                  right: isExpanded ? 24 : 20,
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        Container(
-                          decoration: BoxDecoration(
-                            borderRadius: BorderRadius.circular(16),
-                            boxShadow: [
-                              BoxShadow(
-                                color: Colors.black.withAlpha(20),
-                                blurRadius: 10,
-                                offset: const Offset(0, 4),
-                              ),
-                            ],
-                          ),
-                          child: ClipRRect(
-                            borderRadius: BorderRadius.circular(16),
-                            child: Image.asset(
-                              FlavorConfig.current.appIconPath,
-                              width: 44,
-                              height: 44,
-                              fit: BoxFit.cover,
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
+            ),
+            child: ClipRRect(
+              borderRadius: BorderRadius.only(
+                bottomLeft: Radius.circular(28 * (1.0 - collapseRatio * 0.5)),
+                bottomRight: Radius.circular(28 * (1.0 - collapseRatio * 0.5)),
+              ),
+              child: Stack(
+                children: [
+                  Positioned(
+                    top: -20 - (collapseRatio * 18),
+                    right: -20,
+                    child: Opacity(
+                      opacity: expandedOpacity,
+                      child: _buildDecoCircle(120, Colors.white.withAlpha(10)),
+                    ),
+                  ),
+                  Positioned(
+                    bottom: -30 + (collapseRatio * 14),
+                    left: -30,
+                    child: Opacity(
+                      opacity: expandedOpacity,
+                      child: _buildDecoCircle(100, Colors.white.withAlpha(8)),
+                    ),
+                  ),
+                  if (expandedOpacity > 0.01)
+                    Positioned(
+                      top: topPadding + 12 - (collapseRatio * 16),
+                      left: isExpanded ? 24 : 20,
+                      right: isExpanded ? 24 : 20,
+                      child: IgnorePointer(
+                        ignoring: collapseRatio > 0.5,
+                        child: Opacity(
+                          opacity: expandedOpacity,
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Text(
-                                FlavorConfig.current.appName,
-                                style: const TextStyle(
-                                  fontSize: 24,
-                                  fontWeight: FontWeight.bold,
-                                  color: Colors.white,
-                                  letterSpacing: 0.5,
-                                ),
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
+                              Row(
+                                children: [
+                                  Container(
+                                    decoration: BoxDecoration(
+                                      borderRadius: BorderRadius.circular(16),
+                                      boxShadow: [
+                                        BoxShadow(
+                                          color: Colors.black.withAlpha(20),
+                                          blurRadius: 10,
+                                          offset: const Offset(0, 4),
+                                        ),
+                                      ],
+                                    ),
+                                    child: ClipRRect(
+                                      borderRadius: BorderRadius.circular(16),
+                                      child: Image.asset(
+                                        FlavorConfig.current.appIconPath,
+                                        width: 44,
+                                        height: 44,
+                                        fit: BoxFit.cover,
+                                      ),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 12),
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        Text(
+                                          FlavorConfig.current.appName,
+                                          style: const TextStyle(
+                                            fontSize: 24,
+                                            fontWeight: FontWeight.bold,
+                                            color: Colors.white,
+                                            letterSpacing: 0.5,
+                                          ),
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                        ),
+                                        Text(
+                                          FlavorConfig.current.splashTagline,
+                                          style: const TextStyle(
+                                            fontSize: 12.5,
+                                            color: Colors.white70,
+                                            letterSpacing: 1.5,
+                                          ),
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                  if (isExpanded) ...[
+                                    SizedBox(
+                                      width: 300,
+                                      child: buildSearchField(),
+                                    ),
+                                    const SizedBox(width: 10),
+                                    buildSortButton(),
+                                    const SizedBox(width: 10),
+                                  ],
+                                  _HeaderActionButtons(settings: settings),
+                                ],
                               ),
-                              Text(
-                                FlavorConfig.current.splashTagline,
-                                style: const TextStyle(
-                                  fontSize: 12.5,
-                                  color: Colors.white70,
-                                  letterSpacing: 1.5,
+                              const SizedBox(height: 10),
+                              if (isExpanded)
+                                ConstrainedBox(
+                                  constraints:
+                                      const BoxConstraints(maxWidth: 640),
+                                  child: _buildPlayerStrip(
+                                    context,
+                                    gallery,
+                                    settings,
+                                  ),
+                                )
+                              else ...[
+                                _buildPlayerStrip(context, gallery, settings),
+                                const SizedBox(height: 10),
+                                Row(
+                                  children: [
+                                    Expanded(child: buildSearchField()),
+                                    const SizedBox(width: 10),
+                                    buildSortButton(),
+                                  ],
                                 ),
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                              ),
+                              ],
                             ],
                           ),
                         ),
-                        if (isExpanded) ...[
-                          SizedBox(width: 300, child: buildSearchField()),
-                          const SizedBox(width: 10),
-                          buildSortButton(),
-                          const SizedBox(width: 10),
-                        ],
-                        _HeaderActionButtons(settings: settings),
-                      ],
-                    ),
-                    const SizedBox(height: 10),
-                    if (isExpanded)
-                      ConstrainedBox(
-                        constraints: const BoxConstraints(maxWidth: 640),
-                        child: _buildPlayerStrip(context, gallery, settings),
-                      )
-                    else ...[
-                      _buildPlayerStrip(context, gallery, settings),
-                      const SizedBox(height: 10),
-                      Row(
-                        children: [
-                          Expanded(child: buildSearchField()),
-                          const SizedBox(width: 10),
-                          buildSortButton(),
-                        ],
                       ),
-                    ],
-                  ],
-                ),
+                    ),
+                  if (collapsedOpacity > 0.01)
+                    Positioned(
+                      left: isExpanded ? 24 : 16,
+                      right: isExpanded ? 24 : 16,
+                      bottom: 10,
+                      child: IgnorePointer(
+                        ignoring: collapseRatio <= 0.5,
+                        child: Opacity(
+                          opacity: collapsedOpacity,
+                          child: Row(
+                            children: [
+                              ClipRRect(
+                                borderRadius: BorderRadius.circular(10),
+                                child: Image.asset(
+                                  FlavorConfig.current.appIconPath,
+                                  width: 32,
+                                  height: 32,
+                                  fit: BoxFit.cover,
+                                ),
+                              ),
+                              const SizedBox(width: 10),
+                              Expanded(
+                                child: Text(
+                                  FlavorConfig.current.appName,
+                                  style: const TextStyle(
+                                    fontSize: 17,
+                                    fontWeight: FontWeight.w800,
+                                    color: Colors.white,
+                                  ),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 8,
+                                  vertical: 4,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: Colors.white.withAlpha(30),
+                                  borderRadius: BorderRadius.circular(10),
+                                ),
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    const Icon(
+                                      Icons.diamond_rounded,
+                                      color: Color(0xFFFFD24C),
+                                      size: 13,
+                                    ),
+                                    const SizedBox(width: 4),
+                                    Text(
+                                      '${settings.diamondsAvailable}',
+                                      style: const TextStyle(
+                                        color: Colors.white,
+                                        fontSize: 12,
+                                        fontWeight: FontWeight.w800,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              _HeaderActionButtons(settings: settings),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                ],
               ),
-            ],
-          ),
-        ),
+            ),
+          );
+        },
       ),
     );
   }
@@ -1502,11 +1651,13 @@ class _HomeScreenState extends State<HomeScreen> {
                   );
                 }
               },
-              child: AnimatedScale(
-                scale: _diamondChipPulse ? 1.15 : 1.0,
-                duration: const Duration(milliseconds: 180),
-                curve: Curves.easeOutBack,
-                child: Container(
+              child: RadialSparkleBurst(
+                active: _diamondChipPulse,
+                child: AnimatedScale(
+                  scale: _diamondChipPulse ? 1.18 : 1.0,
+                  duration: Motion.fast,
+                  curve: Motion.reward,
+                  child: Container(
                   key: _diamondChipKey,
                   padding:
                       const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
@@ -1552,6 +1703,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       ],
                     ],
                   ),
+                ),
                 ),
               ),
             ),
@@ -2347,6 +2499,7 @@ class _ContinueRow extends StatelessWidget {
               return _ContinueArtCard(
                 art: art,
                 pct: pct,
+                isFirst: index == 0,
                 onTap: () => onOpen(art),
               );
             },
@@ -2360,11 +2513,13 @@ class _ContinueRow extends StatelessWidget {
 class _ContinueArtCard extends StatelessWidget {
   final PixelArt art;
   final int pct;
+  final bool isFirst;
   final VoidCallback onTap;
 
   const _ContinueArtCard({
     required this.art,
     required this.pct,
+    this.isFirst = false,
     required this.onTap,
   });
 
@@ -2477,34 +2632,39 @@ class _ContinueArtCard extends StatelessWidget {
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       crossAxisAlignment: CrossAxisAlignment.center,
                       children: [
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 6,
-                            vertical: 2.5,
-                          ),
-                          decoration: BoxDecoration(
-                            color: AppStyle.primary.withAlpha(isDark ? 40 : 25),
-                            borderRadius: BorderRadius.circular(7),
-                          ),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              const Icon(
-                                Icons.brush_rounded,
-                                size: 9.5,
-                                color: AppStyle.primary,
-                              ),
-                              const SizedBox(width: 3),
-                              Text(
-                                l10n?.resume ?? 'Resume',
-                                style: const TextStyle(
-                                  fontSize: 10,
-                                  fontWeight: FontWeight.w700,
+                        BreathingPulse(
+                          enabled: isFirst,
+                          maxScale: 1.06,
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 6,
+                              vertical: 2.5,
+                            ),
+                            decoration: BoxDecoration(
+                              color:
+                                  AppStyle.primary.withAlpha(isDark ? 40 : 25),
+                              borderRadius: BorderRadius.circular(7),
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                const Icon(
+                                  Icons.brush_rounded,
+                                  size: 9.5,
                                   color: AppStyle.primary,
-                                  letterSpacing: 0.2,
                                 ),
-                              ),
-                            ],
+                                const SizedBox(width: 3),
+                                Text(
+                                  l10n?.resume ?? 'Resume',
+                                  style: const TextStyle(
+                                    fontSize: 10,
+                                    fontWeight: FontWeight.w700,
+                                    color: AppStyle.primary,
+                                    letterSpacing: 0.2,
+                                  ),
+                                ),
+                              ],
+                            ),
                           ),
                         ),
                         Text(
@@ -4118,57 +4278,86 @@ class _CategoryFilter extends StatelessWidget {
               final isSelected = gallery.selectedCategory == cat;
               return Padding(
                 padding: const EdgeInsets.only(right: 10),
-                child: PressableScale(
-                  onTap: () => gallery.setCategory(cat),
-                  child: AnimatedContainer(
-                    duration: const Duration(milliseconds: 350),
-                    curve: Curves.easeInOut,
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 16,
-                      vertical: 10,
-                    ),
-                    decoration: BoxDecoration(
-                      gradient: isSelected
-                          ? LinearGradient(
-                              colors: AppColors.gradientForIndex(index),
-                              begin: Alignment.topLeft,
-                              end: Alignment.bottomRight,
-                            )
-                          : null,
-                      color: isSelected ? null : Theme.of(context).cardColor,
-                      borderRadius: BorderRadius.circular(22),
-                      border: Border.all(
-                        color: isSelected
-                            ? Colors.transparent
-                            : Theme.of(context).dividerColor.withAlpha(30),
+                child: Builder(
+                  builder: (chipCtx) => PressableScale(
+                    onTap: () {
+                      HapticFeedback.selectionClick();
+                      gallery.setCategory(cat);
+                      Scrollable.ensureVisible(
+                        chipCtx,
+                        alignment: 0.45,
+                        duration: Motion.base,
+                        curve: Motion.standard,
+                      );
+                    },
+                    child: AnimatedContainer(
+                      duration: Motion.base,
+                      curve: Motion.settle,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 16,
+                        vertical: 10,
                       ),
-                      boxShadow: isSelected
-                          ? [
-                              BoxShadow(
-                                color: AppColors
-                                    .categoryColors[index %
-                                        AppColors.categoryColors.length]
-                                    .withAlpha(40),
-                                blurRadius: 8,
-                                offset: const Offset(0, 3),
-                              ),
-                            ]
-                          : null,
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(_categoryEmoji(cat), style: const TextStyle(fontSize: 13)),
-                        const SizedBox(width: 5),
-                        Text(
-                          cat,
-                          style: TextStyle(
-                            color: isSelected ? Colors.white : null,
-                            fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
-                            fontSize: 14,
-                          ),
+                      decoration: BoxDecoration(
+                        gradient: isSelected
+                            ? LinearGradient(
+                                colors: AppColors.gradientForIndex(index),
+                                begin: Alignment.topLeft,
+                                end: Alignment.bottomRight,
+                              )
+                            : null,
+                        color: isSelected ? null : Theme.of(context).cardColor,
+                        borderRadius: BorderRadius.circular(22),
+                        border: Border.all(
+                          color: isSelected
+                              ? Colors.transparent
+                              : Theme.of(context).dividerColor.withAlpha(30),
                         ),
-                      ],
+                        boxShadow: isSelected
+                            ? [
+                                BoxShadow(
+                                  color: AppColors
+                                      .categoryColors[index %
+                                          AppColors.categoryColors.length]
+                                      .withAlpha(55),
+                                  blurRadius: 10,
+                                  offset: const Offset(0, 3),
+                                ),
+                              ]
+                            : null,
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          TweenAnimationBuilder<double>(
+                            key: ValueKey('cat_emoji_${cat}_$isSelected'),
+                            tween: Tween(
+                              begin: isSelected ? 0.7 : 1.0,
+                              end: 1.0,
+                            ),
+                            duration: Motion.emphasis,
+                            curve: Motion.reward,
+                            builder: (context, scale, child) => Transform.scale(
+                              scale: scale,
+                              child: child,
+                            ),
+                            child: Text(
+                              _categoryEmoji(cat),
+                              style: const TextStyle(fontSize: 13),
+                            ),
+                          ),
+                          const SizedBox(width: 5),
+                          Text(
+                            cat,
+                            style: TextStyle(
+                              color: isSelected ? Colors.white : null,
+                              fontWeight: isSelected
+                                  ? FontWeight.w600
+                                  : FontWeight.w500,
+                              fontSize: 14,
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
                   ),
                 ),
@@ -4441,6 +4630,7 @@ class _ArtworkShelf extends StatelessWidget {
                 art: art,
                 gallery: gallery,
                 settings: settings,
+                isFeaturedFirst: index == 0,
                 onTap: () => onTapArt(art),
                 onFavorite: () => onFavorite(art),
               );
@@ -4456,6 +4646,7 @@ class _ShelfArtworkCard extends StatelessWidget {
   final PixelArt art;
   final GalleryProvider gallery;
   final AppSettingsProvider settings;
+  final bool isFeaturedFirst;
   final VoidCallback onTap;
   final VoidCallback onFavorite;
 
@@ -4463,6 +4654,7 @@ class _ShelfArtworkCard extends StatelessWidget {
     required this.art,
     required this.gallery,
     required this.settings,
+    this.isFeaturedFirst = false,
     required this.onTap,
     required this.onFavorite,
   });
@@ -4482,7 +4674,8 @@ class _ShelfArtworkCard extends StatelessWidget {
       child: PressableScale(
         onTap: onTap,
         child: Container(
-          width: Responsive.isExpanded(context) ? 158 : 135,
+          width: (Responsive.isExpanded(context) ? 158.0 : 135.0) *
+              (isFeaturedFirst ? 1.18 : 1.0),
           margin: const EdgeInsets.symmetric(horizontal: 5, vertical: 4),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(18),
@@ -4503,7 +4696,9 @@ class _ShelfArtworkCard extends StatelessWidget {
           ),
           child: ClipRRect(
             borderRadius: BorderRadius.circular(17),
-            child: Stack(
+            child: SpecularSheen(
+              enabled: isFeaturedFirst || isCompleted,
+              child: Stack(
               children: [
                 // 1. Full-Bleed Artwork Canvas
                 Positioned.fill(
@@ -4654,6 +4849,7 @@ class _ShelfArtworkCard extends StatelessWidget {
                   ),
                 ),
             ],
+          ),
           ),
         ),
       ),

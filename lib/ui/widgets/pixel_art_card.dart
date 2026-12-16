@@ -4,6 +4,7 @@ import '../../l10n/app_localizations.dart';
 import '../theme/app_style.dart';
 import 'art_preview_painter.dart';
 import 'favorite_heart_button.dart';
+import 'juicy_animations.dart';
 import 'pressable.dart';
 
 class PixelArtCard extends StatelessWidget {
@@ -45,22 +46,31 @@ class PixelArtCard extends StatelessWidget {
             borderRadius: BorderRadius.circular(20),
             color: Theme.of(context).cardColor,
             border: Border.all(
-              color: isDark
-                  ? Colors.white.withAlpha(15)
-                  : Colors.black.withAlpha(10),
-              width: 1,
+              color: isCompleted
+                  ? AppStyle.mint.withAlpha(isDark ? 120 : 140)
+                  : (isDark
+                        ? Colors.white.withAlpha(15)
+                        : Colors.black.withAlpha(10)),
+              width: isCompleted ? 1.5 : 1,
             ),
             boxShadow: [
               BoxShadow(
-                color: Colors.black.withAlpha(isDark ? 50 : 12),
-                blurRadius: 12,
+                color: isCompleted
+                    ? AppStyle.mint.withAlpha(isDark ? 45 : 35)
+                    : Colors.black.withAlpha(isDark ? 50 : 12),
+                blurRadius: isCompleted ? 14 : 12,
                 offset: const Offset(0, 4),
               ),
             ],
           ),
           child: ClipRRect(
             borderRadius: BorderRadius.circular(19),
-            child: Stack(
+            child: SpecularSheen(
+              enabled: isCompleted ||
+                  (art.tag != null &&
+                      const {'NEW', 'TRENDING', 'HOT'}
+                          .contains(art.tag!.trim().toUpperCase())),
+              child: Stack(
               children: [
                 // 1. Full-Bleed Artwork Canvas
                 Positioned.fill(
@@ -267,6 +277,7 @@ class PixelArtCard extends StatelessWidget {
                 ),
               ),
             ],
+          ),
           ),
         ),
       ),
