@@ -3769,8 +3769,9 @@ class _ColoringScreenState extends State<ColoringScreen>
                         onCellDragStart: _isReplaying
                             ? null
                             : () {
-                                if (!provider.isMagicWandMode)
+                                if (!provider.isMagicWandMode) {
                                   provider.beginStroke();
+                                }
                               },
                         onCellDrag: _isReplaying ? null : provider.strokeFill,
                         onCellDragEnd: _isReplaying
@@ -3786,8 +3787,9 @@ class _ColoringScreenState extends State<ColoringScreen>
                             : provider.cancelStroke,
                         onPointerHoverOrDrag: (pos, row, col) {
                           if (!settings.magnifierEnabled || _isReplaying) {
-                            if (_loupeNotifier.value != null)
+                            if (_loupeNotifier.value != null) {
                               _loupeNotifier.value = null;
+                            }
                             return;
                           }
                           if (pos == null || row == null || col == null) {
@@ -4315,8 +4317,9 @@ class _ColoringScreenState extends State<ColoringScreen>
       if (settings == null || !settings.autoMoveEnabled) return;
 
       final provider = _coloringProvider;
-      if (provider == null || provider.isComplete || provider.isStroking)
+      if (provider == null || provider.isComplete || provider.isStroking) {
         return;
+      }
       final next = provider.nextFillable;
       if (next != null) {
         if (!_isCellVisibleOnScreen(next.$1, next.$2)) {

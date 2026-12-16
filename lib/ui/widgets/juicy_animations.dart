@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import '../motion.dart';
 import '../theme/app_style.dart';
 
@@ -483,6 +484,148 @@ class _PixelGridSpinnerState extends State<_PixelGridSpinner>
           );
         },
       ),
+    );
+  }
+}
+
+/// Play Store-style Material 3 multi-browse carousel using [CarouselView.weighted].
+/// The leading card expands into a wide hero slot while trailing cards morph
+/// smoothly from narrow peeking strips into medium and full cards, with snap
+/// physics and subtle haptic feedback.
+class JuicyCarousel extends StatefulWidget {
+  final int itemCount;
+  final double height;
+  final List<int> flexWeights;
+  final EdgeInsetsGeometry padding;
+  final Widget Function(BuildContext context, int index) itemBuilder;
+  final ValueChanged<int>? onTap;
+  final ValueChanged<int>? onPageChanged;
+
+  const JuicyCarousel({
+    super.key,
+    required this.itemCount,
+    required this.height,
+    this.flexWeights = const [5, 3, 1],
+    this.padding = const EdgeInsets.symmetric(horizontal: 16),
+    required this.itemBuilder,
+    this.onTap,
+    this.onPageChanged,
+  });
+
+  @override
+  State<JuicyCarousel> createState() => _JuicyCarouselState();
+}
+
+class _JuicyCarouselState extends State<JuicyCarousel> {
+  late final CarouselController _controller;
+  int _activeIndex = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = CarouselController();
+    _controller.addListener(_onScroll);
+  }
+
+  void _onScroll() {
+    if (!_controller.hasClients || !_controller.position.hasContentDimensions) {
+      return;
+    }
+    final maxScroll = _controller.position.maxScrollExtent;
+    if (maxScroll <= 0 || widget.itemCount <= 1) return;
+    final approxIndex = ((_controller.offset / maxScroll) *
+            (widget.itemCount - 1))
+        .round()
+        .clamp(0, widget.itemCount - 1);
+    if (approxIndex != _activeIndex) {
+      _activeIndex = approxIndex;
+      HapticFeedback.selectionClick();
+      widget.onPageChanged?.call(approxIndex);
+    }
+  }
+
+  @override
+  void dispose() {
+    _controller.removeListener(_onScroll);
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (widget.itemCount == 0) return const SizedBox.shrink();
+
+    // Ensure flexWeights never has more slots than available items so
+    // CarouselView.weighted lays out cleanly even for short shelves.
+    final effectiveWeights = widget.itemCount >= widget.flexWeights.length
+        ? widget.flexWeights
+        : widget.flexWeights.take(widget.itemCount).toList();
+
+    return SizedBox(
+      height: widget.height,
+      child: Padding(
+        padding: widget.padding,
+        child: CarouselView.weighted(
+          controller: _controller,
+          flexWeights: effectiveWeights,
+          itemSnapping: true,
+          shrinkExtent: 36,
+          padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(22),
+          ),
+          elevation: 2,
+          onTap: widget.onTap,
+          children: List.generate(
+            widget.itemCount,
+            (index) => widget.itemBuilder(context, index),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Morphing pill indicator for [JuicyCarousel] (caps visible dots at 5).
+class CarouselPageDots extends StatelessWidget {
+  final int count;
+  final int currentIndex;
+
+  const CarouselPageDots({
+    super.key,
+    required this.count,
+    required this.currentIndex,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    if (count <= 1) return const SizedBox.shrink();
+    const maxDots = 5;
+    final displayCount = count.clamp(1, maxDots);
+    final activeDot = count <= maxDots
+        ? currentIndex.clamp(0, displayCount - 1)
+        : ((currentIndex / (count - 1)) * (displayCount - 1))
+            .round()
+            .clamp(0, displayCount - 1);
+
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: List.generate(displayCount, (i) {
+        final active = i == activeDot;
+        return AnimatedContainer(
+          duration: Motion.base,
+          curve: Motion.settle,
+          margin: const EdgeInsets.symmetric(horizontal: 2.5),
+          height: 5,
+          width: active ? 16 : 5,
+          decoration: BoxDecoration(
+            color: active
+                ? AppStyle.primary
+                : Theme.of(context).dividerColor.withAlpha(70),
+            borderRadius: BorderRadius.circular(3),
+          ),
+        );
+      }),
     );
   }
 }

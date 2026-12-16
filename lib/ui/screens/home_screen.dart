@@ -1,5 +1,4 @@
 import 'dart:math' as math;
-import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../motion.dart';
@@ -85,12 +84,16 @@ class _HomeScreenState extends State<HomeScreen> {
     final pendingArt = NotificationService.instance.pendingArtworkId;
     pendingArt.addListener(_handlePendingArtwork);
     if (pendingArt.value != null) {
-      WidgetsBinding.instance.addPostFrameCallback((_) => _handlePendingArtwork());
+      WidgetsBinding.instance.addPostFrameCallback(
+        (_) => _handlePendingArtwork(),
+      );
     }
     final pendingCat = NotificationService.instance.pendingCategory;
     pendingCat.addListener(_handlePendingCategory);
     if (pendingCat.value != null) {
-      WidgetsBinding.instance.addPostFrameCallback((_) => _handlePendingCategory());
+      WidgetsBinding.instance.addPostFrameCallback(
+        (_) => _handlePendingCategory(),
+      );
     }
     final pendingShop = NotificationService.instance.pendingShopRequested;
     pendingShop.addListener(_handlePendingShop);
@@ -119,7 +122,8 @@ class _HomeScreenState extends State<HomeScreen> {
             context,
             icon: Icons.workspace_premium_rounded,
             title: 'VIP Daily Reward!',
-            subtitle: 'Thank you for being a Plus Member! Here is your daily VIP diamond stipend.',
+            subtitle:
+                'Thank you for being a Plus Member! Here is your daily VIP diamond stipend.',
             diamonds: award,
             buttonLabel: 'Claim VIP Diamonds',
             badgeColors: const [Color(0xFFFFD700), Color(0xFFFF9D2E)],
@@ -274,25 +278,11 @@ class _HomeScreenState extends State<HomeScreen> {
           child: Scaffold(
             body: CustomScrollView(
               controller: _scrollController,
-              physics: const BouncingScrollPhysics(
-                parent: AlwaysScrollableScrollPhysics(),
-              ),
               slivers: [
                 _buildHeader(context, gallery, settings),
-                CupertinoSliverRefreshControl(
-                  builder: buildPixelGridRefreshIndicator,
-                  onRefresh: () async {
-                    HapticFeedback.mediumImpact();
-                    await Future.wait([
-                      gallery.resolveDailyArt(),
-                      Future<void>.delayed(const Duration(milliseconds: 450)),
-                    ]);
-                  },
-                ),
-                const SliverToBoxAdapter(
-                  child: InAppUpdateCard(),
-                ),
-                if (gallery.dailyArt != null || gallery.inProgressArts.isNotEmpty)
+                const SliverToBoxAdapter(child: InAppUpdateCard()),
+                if (gallery.dailyArt != null ||
+                    gallery.inProgressArts.isNotEmpty)
                   SliverPadding(
                     padding: EdgeInsets.fromLTRB(
                       Responsive.isExpanded(context) ? 24 : 16,
@@ -311,11 +301,13 @@ class _HomeScreenState extends State<HomeScreen> {
                                     AnalyticsService().logDailyPixelTapped(
                                       artId: gallery.dailyArt!.id,
                                       title: gallery.dailyArt!.name,
-                                      completedToday: gallery.dailyCompletedToday,
+                                      completedToday:
+                                          gallery.dailyCompletedToday,
                                     );
                                     _openColoring(context, gallery.dailyArt!);
                                   },
-                                  showBonusClaim: _canEarnDiamondsViaAd &&
+                                  showBonusClaim:
+                                      _canEarnDiamondsViaAd &&
                                       !settings.dailyStreakBonusClaimedToday,
                                   bonusAmount:
                                       RemoteConfigService().dailyStreakAdBonus,
@@ -329,8 +321,9 @@ class _HomeScreenState extends State<HomeScreen> {
                                     AnalyticsService().logContinueRowTapped(
                                       artId: art.id,
                                       title: art.name,
-                                      progressPct:
-                                          gallery.artProgressPercent(art),
+                                      progressPct: gallery.artProgressPercent(
+                                        art,
+                                      ),
                                     );
                                     _openColoring(context, art);
                                   },
@@ -351,8 +344,9 @@ class _HomeScreenState extends State<HomeScreen> {
                               return Align(
                                 alignment: Alignment.centerLeft,
                                 child: ConstrainedBox(
-                                  constraints:
-                                      const BoxConstraints(maxWidth: 760),
+                                  constraints: const BoxConstraints(
+                                    maxWidth: 760,
+                                  ),
                                   child: dailyBanner,
                                 ),
                               );
@@ -420,7 +414,9 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
             // Camera/Gallery stay reachable via the header icons; the bottom
             // slot is dedicated to the banner ad (free users only).
-            floatingActionButton: ScrollToTopPill(controller: _scrollController),
+            floatingActionButton: ScrollToTopPill(
+              controller: _scrollController,
+            ),
             bottomNavigationBar: settings.shouldRemoveAds
                 ? null
                 : const SafeArea(child: AdBanner()),
@@ -443,13 +439,12 @@ class _HomeScreenState extends State<HomeScreen> {
     if (engagement != null) {
       if (engagement.heroBannerEnabled) {
         slivers.add(
-          SliverToBoxAdapter(
-            child: _buildHeroBanner(engagement, gallery),
-          ),
+          SliverToBoxAdapter(child: _buildHeroBanner(engagement, gallery)),
         );
       }
       if (engagement.dailySpotlightEnabled) {
-        final spotlightArt = engagement.dailySpotlightArtId != null &&
+        final spotlightArt =
+            engagement.dailySpotlightArtId != null &&
                 engagement.dailySpotlightArtId!.isNotEmpty
             ? gallery.catalog.firstWhereOrNull(
                 (a) => a.id == engagement.dailySpotlightArtId,
@@ -467,9 +462,7 @@ class _HomeScreenState extends State<HomeScreen> {
       }
       if (engagement.mysteryGiftBoxEnabled) {
         slivers.add(
-          SliverToBoxAdapter(
-            child: _buildMysteryGiftBox(engagement, settings),
-          ),
+          SliverToBoxAdapter(child: _buildMysteryGiftBox(engagement, settings)),
         );
       }
     }
@@ -751,7 +744,9 @@ class _HomeScreenState extends State<HomeScreen> {
         return;
       }
     } else if (type == 'shelf' && targetId != null && targetId.isNotEmpty) {
-      final shelf = gallery.activeShelves.firstWhereOrNull((s) => s.id == targetId);
+      final shelf = gallery.activeShelves.firstWhereOrNull(
+        (s) => s.id == targetId,
+      );
       if (shelf != null) {
         final items = gallery.itemsForShelf(shelf);
         Navigator.push(
@@ -787,10 +782,7 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  Widget _buildDailySpotlight(
-    HomeEngagementConfig engagement,
-    PixelArt art,
-  ) {
+  Widget _buildDailySpotlight(HomeEngagementConfig engagement, PixelArt art) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 6, 16, 6),
@@ -876,7 +868,10 @@ class _HomeScreenState extends State<HomeScreen> {
                 ),
                 const SizedBox(width: 8),
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 8,
+                  ),
                   decoration: BoxDecoration(
                     gradient: const LinearGradient(
                       colors: [Color(0xFFFFB703), Color(0xFFFB8500)],
@@ -886,7 +881,11 @@ class _HomeScreenState extends State<HomeScreen> {
                   child: const Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Icon(Icons.palette_rounded, size: 14, color: Colors.white),
+                      Icon(
+                        Icons.palette_rounded,
+                        size: 14,
+                        color: Colors.white,
+                      ),
                       SizedBox(width: 4),
                       Text(
                         'Color',
@@ -928,7 +927,9 @@ class _HomeScreenState extends State<HomeScreen> {
             if (isClaimed) {
               ScaffoldMessenger.of(context).showSnackBar(
                 const SnackBar(
-                  content: Text("You've already claimed today's Mystery Gift! Come back tomorrow 🎉"),
+                  content: Text(
+                    "You've already claimed today's Mystery Gift! Come back tomorrow 🎉",
+                  ),
                   duration: Duration(seconds: 2),
                 ),
               );
@@ -991,7 +992,10 @@ class _HomeScreenState extends State<HomeScreen> {
                           ),
                           const SizedBox(width: 6),
                           Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1.5),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 6,
+                              vertical: 1.5,
+                            ),
                             decoration: BoxDecoration(
                               color: const Color(0xFF8B5CF6).withAlpha(40),
                               borderRadius: BorderRadius.circular(6),
@@ -1029,7 +1033,10 @@ class _HomeScreenState extends State<HomeScreen> {
                   )
                 else
                   Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 6,
+                    ),
                     decoration: BoxDecoration(
                       color: const Color(0xFF8B5CF6),
                       borderRadius: BorderRadius.circular(10),
@@ -1062,8 +1069,9 @@ class _HomeScreenState extends State<HomeScreen> {
     AppSettingsProvider settings,
     List<PixelArt> catalog,
   ) {
-    final crossAxisCount =
-        Responsive.catalogColumns(MediaQuery.sizeOf(context).width);
+    final crossAxisCount = Responsive.catalogColumns(
+      MediaQuery.sizeOf(context).width,
+    );
     SliverPadding gridSegment(int start, int end, {required bool last}) {
       return SliverPadding(
         padding: EdgeInsets.fromLTRB(
@@ -1153,12 +1161,10 @@ class _HomeScreenState extends State<HomeScreen> {
             return TextField(
               controller: _searchController,
               onChanged: (val) => gallery.setSearchQuery(val),
-              style: const TextStyle(
-                color: Colors.white,
-                fontSize: 14,
-              ),
+              style: const TextStyle(color: Colors.white, fontSize: 14),
               decoration: InputDecoration(
-                hintText: AppLocalizations.of(context)?.searchHint ??
+                hintText:
+                    AppLocalizations.of(context)?.searchHint ??
                     'Search artworks...',
                 hintStyle: TextStyle(
                   color: Colors.white.withAlpha(160),
@@ -1214,7 +1220,10 @@ class _HomeScreenState extends State<HomeScreen> {
                 if (val != null) gallery.setSortBy(val);
               },
               items: const [
-                DropdownMenuItem(value: 'Default', child: Text('Sort: Default')),
+                DropdownMenuItem(
+                  value: 'Default',
+                  child: Text('Sort: Default'),
+                ),
                 DropdownMenuItem(
                   value: 'Difficulty (Easy)',
                   child: Text('Easy First'),
@@ -1223,7 +1232,10 @@ class _HomeScreenState extends State<HomeScreen> {
                   value: 'Difficulty (Hard)',
                   child: Text('Hard First'),
                 ),
-                DropdownMenuItem(value: 'Colors (Few)', child: Text('Few Colors')),
+                DropdownMenuItem(
+                  value: 'Colors (Few)',
+                  child: Text('Few Colors'),
+                ),
                 DropdownMenuItem(
                   value: 'Colors (Many)',
                   child: Text('Many Colors'),
@@ -1250,16 +1262,21 @@ class _HomeScreenState extends State<HomeScreen> {
       flexibleSpace: LayoutBuilder(
         builder: (context, constraints) {
           final currentHeight = constraints.maxHeight;
-          final span =
-              (headerHeight - actualCollapsedHeight).clamp(1.0, 1000.0);
-          final collapseRatio =
-              ((headerHeight - currentHeight) / span).clamp(0.0, 1.0);
+          final span = (headerHeight - actualCollapsedHeight).clamp(
+            1.0,
+            1000.0,
+          );
+          final collapseRatio = ((headerHeight - currentHeight) / span).clamp(
+            0.0,
+            1.0,
+          );
           // Mutually exclusive fade ranges so expanded and collapsed headers
           // never overlap at intermediate scroll positions.
-          final expandedOpacity =
-              (1.0 - collapseRatio * 2.0).clamp(0.0, 1.0);
-          final collapsedOpacity =
-              ((collapseRatio - 0.55) / 0.45).clamp(0.0, 1.0);
+          final expandedOpacity = (1.0 - collapseRatio * 2.0).clamp(0.0, 1.0);
+          final collapsedOpacity = ((collapseRatio - 0.55) / 0.45).clamp(
+            0.0,
+            1.0,
+          );
 
           return Container(
             decoration: BoxDecoration(
@@ -1376,8 +1393,9 @@ class _HomeScreenState extends State<HomeScreen> {
                               const SizedBox(height: 10),
                               if (isExpanded)
                                 ConstrainedBox(
-                                  constraints:
-                                      const BoxConstraints(maxWidth: 640),
+                                  constraints: const BoxConstraints(
+                                    maxWidth: 640,
+                                  ),
                                   child: _buildPlayerStrip(
                                     context,
                                     gallery,
@@ -1494,8 +1512,8 @@ class _HomeScreenState extends State<HomeScreen> {
     AppSettingsProvider settings,
   ) {
     final isShopEnabled = EconomyConfigService().isShopEnabled;
-    final canEarn = _canEarnDiamondsViaAd &&
-        settings.freeDiamondClaimsRemaining > 0;
+    final canEarn =
+        _canEarnDiamondsViaAd && settings.freeDiamondClaimsRemaining > 0;
 
     return PressableScale(
       onTap: () {
@@ -1508,10 +1526,7 @@ class _HomeScreenState extends State<HomeScreen> {
         decoration: BoxDecoration(
           color: Colors.white.withAlpha(25),
           borderRadius: BorderRadius.circular(18),
-          border: Border.all(
-            color: Colors.white.withAlpha(35),
-            width: 1,
-          ),
+          border: Border.all(color: Colors.white.withAlpha(35), width: 1),
           boxShadow: [
             BoxShadow(
               color: Colors.black.withAlpha(20),
@@ -1625,8 +1640,9 @@ class _HomeScreenState extends State<HomeScreen> {
                         value: v,
                         minHeight: 5,
                         backgroundColor: Colors.white.withAlpha(45),
-                        valueColor:
-                            const AlwaysStoppedAnimation(Color(0xFFFFD24C)),
+                        valueColor: const AlwaysStoppedAnimation(
+                          Color(0xFFFFD24C),
+                        ),
                       ),
                     ),
                   ),
@@ -1645,7 +1661,9 @@ class _HomeScreenState extends State<HomeScreen> {
                 } else {
                   ScaffoldMessenger.of(context).showSnackBar(
                     const SnackBar(
-                      content: Text('Diamond Shop is currently disabled by administrator.'),
+                      content: Text(
+                        'Diamond Shop is currently disabled by administrator.',
+                      ),
                       behavior: SnackBarBehavior.floating,
                     ),
                   );
@@ -1658,52 +1676,54 @@ class _HomeScreenState extends State<HomeScreen> {
                   duration: Motion.fast,
                   curve: Motion.reward,
                   child: Container(
-                  key: _diamondChipKey,
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                  decoration: BoxDecoration(
-                    color: Colors.white.withAlpha(35),
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(
-                      color: const Color(0xFFFFD24C).withAlpha(120),
-                      width: 1,
+                    key: _diamondChipKey,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 6,
+                    ),
+                    decoration: BoxDecoration(
+                      color: Colors.white.withAlpha(35),
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(
+                        color: const Color(0xFFFFD24C).withAlpha(120),
+                        width: 1,
+                      ),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        RollingCount(
+                          settings.diamondsAvailable,
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 13,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                        const SizedBox(width: 4),
+                        const Icon(
+                          Icons.diamond_rounded,
+                          color: Color(0xFFFFD24C),
+                          size: 15,
+                        ),
+                        if (isShopEnabled || canEarn) ...[
+                          const SizedBox(width: 4),
+                          Container(
+                            padding: const EdgeInsets.all(2),
+                            decoration: const BoxDecoration(
+                              color: Color(0xFFFFD24C),
+                              shape: BoxShape.circle,
+                            ),
+                            child: const Icon(
+                              Icons.add_rounded,
+                              size: 10,
+                              color: Colors.black87,
+                            ),
+                          ),
+                        ],
+                      ],
                     ),
                   ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      RollingCount(
-                        settings.diamondsAvailable,
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 13,
-                          fontWeight: FontWeight.w800,
-                        ),
-                      ),
-                      const SizedBox(width: 4),
-                      const Icon(
-                        Icons.diamond_rounded,
-                        color: Color(0xFFFFD24C),
-                        size: 15,
-                      ),
-                      if (isShopEnabled || canEarn) ...[
-                        const SizedBox(width: 4),
-                        Container(
-                          padding: const EdgeInsets.all(2),
-                          decoration: const BoxDecoration(
-                            color: Color(0xFFFFD24C),
-                            shape: BoxShape.circle,
-                          ),
-                          child: const Icon(
-                            Icons.add_rounded,
-                            size: 10,
-                            color: Colors.black87,
-                          ),
-                        ),
-                      ],
-                    ],
-                  ),
-                ),
                 ),
               ),
             ),
@@ -1731,21 +1751,33 @@ class _HomeScreenState extends State<HomeScreen> {
 
         // Build 35-day calendar (5 weeks ending this week's Saturday)
         final todayWeekday = now.weekday; // 1=Mon, 7=Sun
-        final startOfCalendar = now.subtract(Duration(days: todayWeekday - 1 + 28)); // 5 weeks ago, Monday
+        final startOfCalendar = now.subtract(
+          Duration(days: todayWeekday - 1 + 28),
+        ); // 5 weeks ago, Monday
         final dayLabels = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
 
         String dateKey(DateTime d) =>
             '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
 
         final milestones = [
-          {'day': 3, 'reward': '+2 Wands 🪄', 'icon': Icons.auto_fix_high_rounded},
+          {
+            'day': 3,
+            'reward': '+2 Wands 🪄',
+            'icon': Icons.auto_fix_high_rounded,
+          },
           {'day': 7, 'reward': '+100 💎', 'icon': Icons.diamond_rounded},
           {'day': 14, 'reward': '+5 Bombs 💣', 'icon': Icons.flash_on_rounded},
-          {'day': 30, 'reward': 'Crown + 250 💎', 'icon': Icons.workspace_premium_rounded},
+          {
+            'day': 30,
+            'reward': 'Crown + 250 💎',
+            'icon': Icons.workspace_premium_rounded,
+          },
         ];
 
         return Dialog(
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(28),
+          ),
           backgroundColor: isDark ? const Color(0xFF1E1830) : Colors.white,
           child: Padding(
             padding: const EdgeInsets.fromLTRB(20, 24, 20, 16),
@@ -1765,7 +1797,10 @@ class _HomeScreenState extends State<HomeScreen> {
                           begin: Alignment.topLeft,
                           end: Alignment.bottomRight,
                           colors: streak > 0
-                              ? [const Color(0xFFFF9D2E), const Color(0xFFFF4757)]
+                              ? [
+                                  const Color(0xFFFF9D2E),
+                                  const Color(0xFFFF4757),
+                                ]
                               : [Colors.grey.shade400, Colors.grey.shade600],
                         ),
                         boxShadow: streak > 0
@@ -1794,7 +1829,9 @@ class _HomeScreenState extends State<HomeScreen> {
                             fontSize: 36,
                             fontWeight: FontWeight.w900,
                             height: 1,
-                            color: isDark ? Colors.white : const Color(0xFF2A2440),
+                            color: isDark
+                                ? Colors.white
+                                : const Color(0xFF2A2440),
                           ),
                         ),
                         Text(
@@ -1816,14 +1853,20 @@ class _HomeScreenState extends State<HomeScreen> {
                           style: TextStyle(
                             fontSize: 12,
                             fontWeight: FontWeight.w700,
-                            color: isDark ? const Color(0xFFFFD24C) : const Color(0xFFB76E00),
+                            color: isDark
+                                ? const Color(0xFFFFD24C)
+                                : const Color(0xFFB76E00),
                           ),
                         ),
                         if (freezes > 0)
                           Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              const Icon(Icons.ac_unit_rounded, size: 12, color: Color(0xFF64B5F6)),
+                              const Icon(
+                                Icons.ac_unit_rounded,
+                                size: 12,
+                                color: Color(0xFF64B5F6),
+                              ),
                               const SizedBox(width: 3),
                               Text(
                                 '$freezes freeze${freezes > 1 ? 's' : ''}',
@@ -1845,9 +1888,14 @@ class _HomeScreenState extends State<HomeScreen> {
                   const SizedBox(height: 12),
                   Container(
                     width: double.infinity,
-                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 8,
+                    ),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFFF4757).withAlpha(isDark ? 30 : 18),
+                      color: const Color(
+                        0xFFFF4757,
+                      ).withAlpha(isDark ? 30 : 18),
                       borderRadius: BorderRadius.circular(12),
                       border: Border.all(
                         color: const Color(0xFFFF4757).withAlpha(80),
@@ -1867,7 +1915,9 @@ class _HomeScreenState extends State<HomeScreen> {
                             style: TextStyle(
                               fontSize: 11.5,
                               fontWeight: FontWeight.w600,
-                              color: isDark ? const Color(0xFFFF8A8A) : const Color(0xFFCC2233),
+                              color: isDark
+                                  ? const Color(0xFFFF8A8A)
+                                  : const Color(0xFFCC2233),
                             ),
                           ),
                         ),
@@ -1882,28 +1932,38 @@ class _HomeScreenState extends State<HomeScreen> {
                 Container(
                   padding: const EdgeInsets.all(10),
                   decoration: BoxDecoration(
-                    color: isDark ? Colors.white.withAlpha(8) : Colors.black.withAlpha(6),
+                    color: isDark
+                        ? Colors.white.withAlpha(8)
+                        : Colors.black.withAlpha(6),
                     borderRadius: BorderRadius.circular(16),
                     border: Border.all(
-                      color: isDark ? Colors.white.withAlpha(12) : Colors.black.withAlpha(8),
+                      color: isDark
+                          ? Colors.white.withAlpha(12)
+                          : Colors.black.withAlpha(8),
                     ),
                   ),
                   child: Column(
                     children: [
                       // Day labels row
                       Row(
-                        children: dayLabels.map((label) => Expanded(
-                          child: Center(
-                            child: Text(
-                              label,
-                              style: TextStyle(
-                                fontSize: 10,
-                                fontWeight: FontWeight.w700,
-                                color: isDark ? Colors.white38 : Colors.black38,
+                        children: dayLabels
+                            .map(
+                              (label) => Expanded(
+                                child: Center(
+                                  child: Text(
+                                    label,
+                                    style: TextStyle(
+                                      fontSize: 10,
+                                      fontWeight: FontWeight.w700,
+                                      color: isDark
+                                          ? Colors.white38
+                                          : Colors.black38,
+                                    ),
+                                  ),
+                                ),
                               ),
-                            ),
-                          ),
-                        )).toList(),
+                            )
+                            .toList(),
                       ),
                       const SizedBox(height: 6),
                       // 5 weeks of days
@@ -1912,7 +1972,9 @@ class _HomeScreenState extends State<HomeScreen> {
                           padding: const EdgeInsets.symmetric(vertical: 2),
                           child: Row(
                             children: List.generate(7, (day) {
-                              final cellDate = startOfCalendar.add(Duration(days: week * 7 + day));
+                              final cellDate = startOfCalendar.add(
+                                Duration(days: week * 7 + day),
+                              );
                               final key = dateKey(cellDate);
                               final isActive = activeDays.contains(key);
                               final isToday = key == dateKey(now);
@@ -1926,15 +1988,21 @@ class _HomeScreenState extends State<HomeScreen> {
                                     decoration: BoxDecoration(
                                       shape: BoxShape.circle,
                                       color: isActive
-                                          ? const Color(0xFFFF9D2E).withAlpha(isDark ? 40 : 25)
+                                          ? const Color(
+                                              0xFFFF9D2E,
+                                            ).withAlpha(isDark ? 40 : 25)
                                           : (isToday
-                                              ? AppStyle.primary.withAlpha(isDark ? 25 : 15)
-                                              : Colors.transparent),
+                                                ? AppStyle.primary.withAlpha(
+                                                    isDark ? 25 : 15,
+                                                  )
+                                                : Colors.transparent),
                                       border: isToday
                                           ? Border.all(
                                               color: isActive
                                                   ? const Color(0xFFFF9D2E)
-                                                  : AppStyle.primary.withAlpha(120),
+                                                  : AppStyle.primary.withAlpha(
+                                                      120,
+                                                    ),
                                               width: 2,
                                             )
                                           : null,
@@ -1945,23 +2013,28 @@ class _HomeScreenState extends State<HomeScreen> {
                                               '${cellDate.day}',
                                               style: TextStyle(
                                                 fontSize: 10,
-                                                color: isDark ? Colors.white24 : Colors.black26,
+                                                color: isDark
+                                                    ? Colors.white24
+                                                    : Colors.black26,
                                               ),
                                             )
                                           : isActive
-                                              ? const Icon(
-                                                  Icons.local_fire_department_rounded,
-                                                  color: Color(0xFFFF9D2E),
-                                                  size: 18,
-                                                )
-                                              : Text(
-                                                  '${cellDate.day}',
-                                                  style: TextStyle(
-                                                    fontSize: 10,
-                                                    fontWeight: FontWeight.w500,
-                                                    color: isDark ? Colors.white38 : Colors.black38,
-                                                  ),
-                                                ),
+                                          ? const Icon(
+                                              Icons
+                                                  .local_fire_department_rounded,
+                                              color: Color(0xFFFF9D2E),
+                                              size: 18,
+                                            )
+                                          : Text(
+                                              '${cellDate.day}',
+                                              style: TextStyle(
+                                                fontSize: 10,
+                                                fontWeight: FontWeight.w500,
+                                                color: isDark
+                                                    ? Colors.white38
+                                                    : Colors.black38,
+                                              ),
+                                            ),
                                     ),
                                   ),
                                 ),
@@ -1986,16 +2059,25 @@ class _HomeScreenState extends State<HomeScreen> {
                   return Padding(
                     padding: const EdgeInsets.symmetric(vertical: 3),
                     child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 8,
+                      ),
                       decoration: BoxDecoration(
                         color: isReached
-                            ? const Color(0xFFFF9D2E).withAlpha(isDark ? 30 : 18)
-                            : (isDark ? Colors.white.withAlpha(8) : Colors.black.withAlpha(5)),
+                            ? const Color(
+                                0xFFFF9D2E,
+                              ).withAlpha(isDark ? 30 : 18)
+                            : (isDark
+                                  ? Colors.white.withAlpha(8)
+                                  : Colors.black.withAlpha(5)),
                         borderRadius: BorderRadius.circular(12),
                         border: Border.all(
                           color: isReached
                               ? const Color(0xFFFF9D2E).withAlpha(100)
-                              : (isDark ? Colors.white.withAlpha(14) : Colors.black.withAlpha(10)),
+                              : (isDark
+                                    ? Colors.white.withAlpha(14)
+                                    : Colors.black.withAlpha(10)),
                         ),
                       ),
                       child: Row(
@@ -2027,7 +2109,9 @@ class _HomeScreenState extends State<HomeScreen> {
                                   backgroundColor: isDark
                                       ? Colors.white.withAlpha(18)
                                       : Colors.black.withAlpha(12),
-                                  valueColor: const AlwaysStoppedAnimation(Color(0xFFFF9D2E)),
+                                  valueColor: const AlwaysStoppedAnimation(
+                                    Color(0xFFFF9D2E),
+                                  ),
                                 ),
                               ),
                             )
@@ -2086,7 +2170,9 @@ class _HomeScreenState extends State<HomeScreen> {
 
   void _openProfile(BuildContext context) {
     Navigator.push(
-        context, fadeThroughRoute(const ProfileScreen(), name: 'profile'));
+      context,
+      fadeThroughRoute(const ProfileScreen(), name: 'profile'),
+    );
   }
 
   void _openColoring(BuildContext context, PixelArt art) {
@@ -2114,10 +2200,7 @@ class _HomeScreenState extends State<HomeScreen> {
     }
     Navigator.push(
       context,
-      fadeThroughRoute(
-        ColoringScreen(art: art),
-        name: 'coloring',
-      ),
+      fadeThroughRoute(ColoringScreen(art: art), name: 'coloring'),
     ).then((_) {
       // Progress badges and the continue row read prefs written while
       // coloring; refresh them on return.
@@ -2329,11 +2412,18 @@ class _HomeScreenState extends State<HomeScreen> {
                       child: ElevatedButton.icon(
                         onPressed: canAfford
                             ? () {
-                                if (settings.useDiamonds(unlockCost, itemName: 'artwork_unlock', artId: art.id)) {
+                                if (settings.useDiamonds(
+                                  unlockCost,
+                                  itemName: 'artwork_unlock',
+                                  artId: art.id,
+                                )) {
                                   HapticFeedback.mediumImpact();
                                   context
                                       .read<GalleryProvider>()
-                                      .unlockWithDiamonds(art.id, cost: unlockCost);
+                                      .unlockWithDiamonds(
+                                        art.id,
+                                        cost: unlockCost,
+                                      );
                                   Navigator.pop(ctx);
                                   _openColoring(context, art);
                                 }
@@ -2465,7 +2555,10 @@ class _ContinueRow extends StatelessWidget {
               const SizedBox(width: 8),
               Text(
                 l10n?.jumpBackIn ?? 'Jump back in',
-                style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+                style: const TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w700,
+                ),
               ),
               const SizedBox(width: 8),
               Container(
@@ -2641,8 +2734,9 @@ class _ContinueArtCard extends StatelessWidget {
                               vertical: 2.5,
                             ),
                             decoration: BoxDecoration(
-                              color:
-                                  AppStyle.primary.withAlpha(isDark ? 40 : 25),
+                              color: AppStyle.primary.withAlpha(
+                                isDark ? 40 : 25,
+                              ),
                               borderRadius: BorderRadius.circular(7),
                             ),
                             child: Row(
@@ -2672,7 +2766,9 @@ class _ContinueArtCard extends StatelessWidget {
                           style: TextStyle(
                             fontSize: 12,
                             fontWeight: FontWeight.w800,
-                            color: Theme.of(context).textTheme.bodyMedium?.color,
+                            color: Theme.of(
+                              context,
+                            ).textTheme.bodyMedium?.color,
                           ),
                         ),
                       ],
@@ -2946,11 +3042,7 @@ class _DailyPixelBanner extends StatelessWidget {
                       GestureDetector(
                         onTap: () {
                           HapticFeedback.lightImpact();
-                          _showBuyFreezeDialog(
-                            context,
-                            gallery,
-                            settings,
-                          );
+                          _showBuyFreezeDialog(context, gallery, settings);
                         },
                         child: Container(
                           padding: const EdgeInsets.symmetric(
@@ -3066,8 +3158,10 @@ class _DailyPixelBanner extends StatelessWidget {
               onTap: claimable ? onClaimBonus : onPlay,
               scale: 0.95,
               child: Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 10,
+                ),
                 decoration: BoxDecoration(
                   color: Colors.white,
                   borderRadius: BorderRadius.circular(14),
@@ -3303,7 +3397,8 @@ class _HeartBreakPainter extends CustomPainter {
 
     // Draw Tearing / Fracture Line down the middle
     if (tearProgress > 0.0 && crackOpacity > 0.0) {
-      final crackPath = Path()..moveTo(zigzagPoints.first.dx, zigzagPoints.first.dy);
+      final crackPath = Path()
+        ..moveTo(zigzagPoints.first.dx, zigzagPoints.first.dy);
       for (int i = 1; i < zigzagPoints.length; i++) {
         crackPath.lineTo(zigzagPoints[i].dx, zigzagPoints[i].dy);
       }
@@ -3347,7 +3442,11 @@ class _HeartBreakPainter extends CustomPainter {
     }
   }
 
-  Path _buildHalf(Size size, {required bool isLeft, required List<Offset> points}) {
+  Path _buildHalf(
+    Size size, {
+    required bool isLeft,
+    required List<Offset> points,
+  }) {
     final sx = size.width / 24.0;
     final sy = size.height / 24.0;
     final path = Path();
@@ -3358,23 +3457,32 @@ class _HeartBreakPainter extends CustomPainter {
 
       // Curve 1: Cleft to Top-Left peak
       path.cubicTo(
-        10.91 * sx, 3.81 * sy,
-        9.24 * sx, 3.0 * sy,
-        7.5 * sx, 3.0 * sy,
+        10.91 * sx,
+        3.81 * sy,
+        9.24 * sx,
+        3.0 * sy,
+        7.5 * sx,
+        3.0 * sy,
       );
 
       // Curve 2: Top-Left peak to Outer-Left edge
       path.cubicTo(
-        4.42 * sx, 3.0 * sy,
-        2.0 * sx, 5.42 * sy,
-        2.0 * sx, 8.5 * sy,
+        4.42 * sx,
+        3.0 * sy,
+        2.0 * sx,
+        5.42 * sy,
+        2.0 * sx,
+        8.5 * sy,
       );
 
       // Curve 3: Outer-Left edge to Lower taper
       path.cubicTo(
-        2.0 * sx, 12.28 * sy,
-        5.4 * sx, 15.36 * sy,
-        10.55 * sx, 20.03 * sy,
+        2.0 * sx,
+        12.28 * sy,
+        5.4 * sx,
+        15.36 * sy,
+        10.55 * sx,
+        20.03 * sy,
       );
 
       // Bottom tip
@@ -3399,23 +3507,32 @@ class _HeartBreakPainter extends CustomPainter {
 
       // Curve 1: Lower taper to Outer-Right edge
       path.cubicTo(
-        18.6 * sx, 15.36 * sy,
-        22.0 * sx, 12.28 * sy,
-        22.0 * sx, 8.5 * sy,
+        18.6 * sx,
+        15.36 * sy,
+        22.0 * sx,
+        12.28 * sy,
+        22.0 * sx,
+        8.5 * sy,
       );
 
       // Curve 2: Outer-Right edge to Top-Right peak
       path.cubicTo(
-        22.0 * sx, 5.42 * sy,
-        19.58 * sx, 3.0 * sy,
-        16.5 * sx, 3.0 * sy,
+        22.0 * sx,
+        5.42 * sy,
+        19.58 * sx,
+        3.0 * sy,
+        16.5 * sx,
+        3.0 * sy,
       );
 
       // Curve 3: Top-Right peak to Top cleft
       path.cubicTo(
-        14.76 * sx, 3.0 * sy,
-        13.09 * sx, 3.81 * sy,
-        points.first.dx, points.first.dy,
+        14.76 * sx,
+        3.0 * sy,
+        13.09 * sx,
+        3.81 * sy,
+        points.first.dx,
+        points.first.dy,
       );
       path.close();
     }
@@ -3491,7 +3608,9 @@ class _AnimatedRepairButtonState extends State<_AnimatedRepairButton>
               borderRadius: BorderRadius.circular(12),
               boxShadow: [
                 BoxShadow(
-                  color: Colors.white.withOpacity((0.3 + 0.35 * glowPulse).clamp(0.0, 1.0)),
+                  color: Colors.white.withOpacity(
+                    (0.3 + 0.35 * glowPulse).clamp(0.0, 1.0),
+                  ),
                   blurRadius: 6 + 6 * glowPulse,
                   spreadRadius: 0.8 * glowPulse,
                   offset: const Offset(0, 2),
@@ -3600,7 +3719,8 @@ void _showStreakRepairSheet(
                             context,
                             icon: Icons.local_fire_department,
                             title: 'Streak Restored! 🔥',
-                            subtitle: '${gallery.dailyStreak} Day Streak Intact',
+                            subtitle:
+                                '${gallery.dailyStreak} Day Streak Intact',
                             badgeColors: const [
                               Color(0xFFFF9D2E),
                               Color(0xFFFF5E62),
@@ -3646,8 +3766,9 @@ void _showStreakRepairSheet(
                         return;
                       }
                       Navigator.pop(ctx);
-                      final success =
-                          gallery.repairStreakWithDiamonds(settings);
+                      final success = gallery.repairStreakWithDiamonds(
+                        settings,
+                      );
                       if (success && context.mounted) {
                         showRewardPopup(
                           context,
@@ -3860,9 +3981,10 @@ class _BreathingFlameState extends State<_BreathingFlame>
   @override
   Widget build(BuildContext context) {
     return ScaleTransition(
-      scale: Tween<double>(begin: 1.0, end: 1.2).animate(
-        CurvedAnimation(parent: _ctrl, curve: Curves.easeInOut),
-      ),
+      scale: Tween<double>(
+        begin: 1.0,
+        end: 1.2,
+      ).animate(CurvedAnimation(parent: _ctrl, curve: Curves.easeInOut)),
       child: const Icon(
         Icons.local_fire_department,
         color: Colors.amber,
@@ -3888,7 +4010,10 @@ class _ProBenefit extends StatelessWidget {
           Icon(icon, size: 18, color: AppStyle.primary),
           const SizedBox(width: 10),
           Expanded(
-            child: Text(text, style: color == null ? null : TextStyle(color: color)),
+            child: Text(
+              text,
+              style: color == null ? null : TextStyle(color: color),
+            ),
           ),
         ],
       ),
@@ -3933,19 +4058,12 @@ class _HeaderActionButtons extends StatelessWidget {
               decoration: BoxDecoration(
                 color: Colors.white.withAlpha(28),
                 borderRadius: BorderRadius.circular(14),
-                border: Border.all(
-                  color: Colors.white.withAlpha(45),
-                  width: 1,
-                ),
+                border: Border.all(color: Colors.white.withAlpha(45), width: 1),
               ),
               child: const Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Icon(
-                    Icons.block_rounded,
-                    color: Color(0xFFFF6B6B),
-                    size: 16,
-                  ),
+                  Icon(Icons.block_rounded, color: Color(0xFFFF6B6B), size: 16),
                   SizedBox(width: 4),
                   Text(
                     'NO ADS',
@@ -4023,10 +4141,7 @@ class _ShelvesTopBar extends StatelessWidget {
   final GalleryProvider gallery;
   final int totalCount;
 
-  const _ShelvesTopBar({
-    required this.gallery,
-    required this.totalCount,
-  });
+  const _ShelvesTopBar({required this.gallery, required this.totalCount});
 
   @override
   Widget build(BuildContext context) {
@@ -4059,7 +4174,10 @@ class _ShelvesTopBar extends StatelessWidget {
                 ),
                 const SizedBox(width: 6),
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 7,
+                    vertical: 2,
+                  ),
                   decoration: BoxDecoration(
                     color: AppStyle.primary.withAlpha(25),
                     borderRadius: BorderRadius.circular(10),
@@ -4128,10 +4246,7 @@ class _CategoryFilter extends StatelessWidget {
   final GalleryProvider gallery;
   final TextEditingController? searchController;
 
-  const _CategoryFilter({
-    required this.gallery,
-    this.searchController,
-  });
+  const _CategoryFilter({required this.gallery, this.searchController});
 
   static const List<String> _popularSearchTags = [
     'Anime',
@@ -4146,14 +4261,30 @@ class _CategoryFilter extends StatelessWidget {
   static String _categoryEmoji(String cat) {
     final lower = cat.toLowerCase();
     if (lower == 'all') return '✨';
-    if (lower.contains('animal') || lower.contains('cat') || lower.contains('dog')) return '🐾';
-    if (lower.contains('food') || lower.contains('fruit') || lower.contains('sweet')) return '🍕';
+    if (lower.contains('animal') ||
+        lower.contains('cat') ||
+        lower.contains('dog')) {
+      return '🐾';
+    }
+    if (lower.contains('food') ||
+        lower.contains('fruit') ||
+        lower.contains('sweet')) {
+      return '🍕';
+    }
     if (lower.contains('mandala') || lower.contains('pattern')) return '🏵️';
-    if (lower.contains('nature') || lower.contains('flower') || lower.contains('garden')) return '🌿';
+    if (lower.contains('nature') ||
+        lower.contains('flower') ||
+        lower.contains('garden')) {
+      return '🌿';
+    }
     if (lower.contains('bird')) return '🦜';
     if (lower.contains('fantasy') || lower.contains('magic')) return '🔮';
     if (lower.contains('vehicle') || lower.contains('car')) return '🚗';
-    if (lower.contains('people') || lower.contains('face') || lower.contains('character')) return '👤';
+    if (lower.contains('people') ||
+        lower.contains('face') ||
+        lower.contains('character')) {
+      return '👤';
+    }
     if (lower.contains('simple') || lower.contains('easy')) return '⭐';
     if (lower.contains('ocean') || lower.contains('sea')) return '🐠';
     return '🎨';
@@ -4180,7 +4311,8 @@ class _CategoryFilter extends StatelessWidget {
                 itemCount: _popularSearchTags.length,
                 itemBuilder: (context, i) {
                   final tag = _popularSearchTags[i];
-                  final isCurrent = gallery.searchQuery.toLowerCase() == tag.toLowerCase();
+                  final isCurrent =
+                      gallery.searchQuery.toLowerCase() == tag.toLowerCase();
                   return Padding(
                     padding: const EdgeInsets.only(right: 8),
                     child: PressableScale(
@@ -4189,7 +4321,10 @@ class _CategoryFilter extends StatelessWidget {
                         gallery.setSearchQuery(tag);
                       },
                       child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 4,
+                        ),
                         decoration: BoxDecoration(
                           color: isCurrent
                               ? AppStyle.primary
@@ -4208,8 +4343,12 @@ class _CategoryFilter extends StatelessWidget {
                               '#$tag',
                               style: TextStyle(
                                 fontSize: 12,
-                                fontWeight: isCurrent ? FontWeight.bold : FontWeight.w500,
-                                color: isCurrent ? Colors.white : Theme.of(context).hintColor,
+                                fontWeight: isCurrent
+                                    ? FontWeight.bold
+                                    : FontWeight.w500,
+                                color: isCurrent
+                                    ? Colors.white
+                                    : Theme.of(context).hintColor,
                               ),
                             ),
                           ],
@@ -4263,7 +4402,9 @@ class _CategoryFilter extends StatelessWidget {
                             l10n?.favorites ?? 'Favorites',
                             style: TextStyle(
                               color: on ? Colors.white : null,
-                              fontWeight: on ? FontWeight.w600 : FontWeight.w500,
+                              fontWeight: on
+                                  ? FontWeight.w600
+                                  : FontWeight.w500,
                               fontSize: 14,
                             ),
                           ),
@@ -4336,10 +4477,8 @@ class _CategoryFilter extends StatelessWidget {
                             ),
                             duration: Motion.emphasis,
                             curve: Motion.reward,
-                            builder: (context, scale, child) => Transform.scale(
-                              scale: scale,
-                              child: child,
-                            ),
+                            builder: (context, scale, child) =>
+                                Transform.scale(scale: scale, child: child),
                             child: Text(
                               _categoryEmoji(cat),
                               style: const TextStyle(fontSize: 13),
@@ -4467,9 +4606,7 @@ class _CategoryFilter extends StatelessWidget {
         height: 32,
         padding: const EdgeInsets.symmetric(horizontal: 12),
         decoration: BoxDecoration(
-          color: isSelected
-              ? AppStyle.primary
-              : Theme.of(context).cardColor,
+          color: isSelected ? AppStyle.primary : Theme.of(context).cardColor,
           borderRadius: BorderRadius.circular(16),
           border: Border.all(
             color: isSelected
@@ -4512,7 +4649,7 @@ class _CategoryFilter extends StatelessWidget {
   }
 }
 
-class _ArtworkShelf extends StatelessWidget {
+class _ArtworkShelf extends StatefulWidget {
   final String title;
   final String emoji;
   final String subtitle;
@@ -4536,8 +4673,16 @@ class _ArtworkShelf extends StatelessWidget {
   });
 
   @override
+  State<_ArtworkShelf> createState() => _ArtworkShelfState();
+}
+
+class _ArtworkShelfState extends State<_ArtworkShelf> {
+  int _currentPage = 0;
+
+  @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
+    final isExpanded = Responsive.isExpanded(context);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -4551,7 +4696,7 @@ class _ArtworkShelf extends StatelessWidget {
                   children: [
                     Flexible(
                       child: Text(
-                        '$emoji $title',
+                        '${widget.emoji} ${widget.title}',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(
@@ -4572,7 +4717,7 @@ class _ArtworkShelf extends StatelessWidget {
                         borderRadius: BorderRadius.circular(10),
                       ),
                       child: Text(
-                        '${items.length}',
+                        '${widget.items.length}',
                         style: TextStyle(
                           fontSize: 11,
                           fontWeight: FontWeight.w600,
@@ -4584,9 +4729,14 @@ class _ArtworkShelf extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 8),
-              if (onSeeAll != null)
+              CarouselPageDots(
+                count: widget.items.length,
+                currentIndex: _currentPage,
+              ),
+              const SizedBox(width: 8),
+              if (widget.onSeeAll != null)
                 PressableScale(
-                  onTap: onSeeAll!,
+                  onTap: widget.onSeeAll!,
                   child: Padding(
                     padding: const EdgeInsets.symmetric(
                       horizontal: 6,
@@ -4616,26 +4766,27 @@ class _ArtworkShelf extends StatelessWidget {
             ],
           ),
         ),
-        SizedBox(
-          height: Responsive.isExpanded(context) ? 220 : 195,
-          child: ListView.builder(
-            scrollDirection: Axis.horizontal,
-            padding: EdgeInsets.symmetric(
-              horizontal: Responsive.isExpanded(context) ? 24 : 16,
-            ),
-            itemCount: items.length,
-            itemBuilder: (context, index) {
-              final art = items[index];
-              return _ShelfArtworkCard(
-                art: art,
-                gallery: gallery,
-                settings: settings,
-                isFeaturedFirst: index == 0,
-                onTap: () => onTapArt(art),
-                onFavorite: () => onFavorite(art),
-              );
-            },
-          ),
+        JuicyCarousel(
+          itemCount: widget.items.length,
+          height: isExpanded ? 238 : 212,
+          flexWeights: isExpanded ? const [4, 3, 2, 1] : const [5, 3, 1],
+          padding: EdgeInsets.symmetric(horizontal: isExpanded ? 20 : 12),
+          onTap: (index) {
+            HapticFeedback.selectionClick();
+            widget.onTapArt(widget.items[index]);
+          },
+          onPageChanged: (page) {
+            if (mounted) setState(() => _currentPage = page);
+          },
+          itemBuilder: (context, index) {
+            final art = widget.items[index];
+            return _ShelfArtworkCard(
+              art: art,
+              gallery: widget.gallery,
+              settings: widget.settings,
+              onFavorite: () => widget.onFavorite(art),
+            );
+          },
         ),
       ],
     );
@@ -4646,16 +4797,12 @@ class _ShelfArtworkCard extends StatelessWidget {
   final PixelArt art;
   final GalleryProvider gallery;
   final AppSettingsProvider settings;
-  final bool isFeaturedFirst;
-  final VoidCallback onTap;
   final VoidCallback onFavorite;
 
   const _ShelfArtworkCard({
     required this.art,
     required this.gallery,
     required this.settings,
-    this.isFeaturedFirst = false,
-    required this.onTap,
     required this.onFavorite,
   });
 
@@ -4671,191 +4818,213 @@ class _ShelfArtworkCard extends StatelessWidget {
     return Semantics(
       label: art.name,
       button: true,
-      child: PressableScale(
-        onTap: onTap,
-        child: Container(
-          width: (Responsive.isExpanded(context) ? 158.0 : 135.0) *
-              (isFeaturedFirst ? 1.18 : 1.0),
-          margin: const EdgeInsets.symmetric(horizontal: 5, vertical: 4),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(18),
-            color: Theme.of(context).cardColor,
-            border: Border.all(
-              color: isDark
-                  ? Colors.white.withAlpha(15)
-                  : Colors.black.withAlpha(12),
-              width: 1,
-            ),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withAlpha(isDark ? 45 : 10),
-                blurRadius: 8,
-                offset: const Offset(0, 3),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final width = constraints.maxWidth;
+          final detailOpacity = ((width - 96) / 42).clamp(0.0, 1.0);
+          final isHero = width >= 145;
+
+          return DecoratedBox(
+            decoration: BoxDecoration(
+              color: Theme.of(context).cardColor,
+              border: Border.all(
+                color: isCompleted
+                    ? AppStyle.mint.withAlpha(140)
+                    : (isHero
+                          ? AppStyle.primary.withAlpha(isDark ? 90 : 60)
+                          : (isDark
+                                ? Colors.white.withAlpha(15)
+                                : Colors.black.withAlpha(12))),
+                width: isHero || isCompleted ? 1.3 : 1,
               ),
-            ],
-          ),
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(17),
+              borderRadius: BorderRadius.circular(22),
+            ),
             child: SpecularSheen(
-              enabled: isFeaturedFirst || isCompleted,
+              enabled: isHero || isCompleted,
               child: Stack(
-              children: [
-                // 1. Full-Bleed Artwork Canvas
-                Positioned.fill(
-                  child: Container(
-                    decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        colors: isDark
-                            ? [const Color(0xFF222433), const Color(0xFF191A26)]
-                            : [const Color(0xFFF7F8FA), const Color(0xFFECEFF5)],
-                        begin: Alignment.topLeft,
-                        end: Alignment.bottomRight,
+                children: [
+                  // 1. Full-Bleed Artwork Canvas
+                  Positioned.fill(
+                    child: Container(
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          colors: isDark
+                              ? [
+                                  const Color(0xFF222433),
+                                  const Color(0xFF191A26),
+                                ]
+                              : [
+                                  const Color(0xFFF7F8FA),
+                                  const Color(0xFFECEFF5),
+                                ],
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
+                        ),
                       ),
-                    ),
-                    child: RepaintBoundary(
-                      child: FittedBox(
-                        fit: BoxFit.cover,
-                        clipBehavior: Clip.hardEdge,
-                        child: SizedBox(
-                          width: art.gridWidth.toDouble(),
-                          height: art.gridHeight.toDouble(),
-                          child: CustomPaint(
-                            painter: ArtPreviewPainter(
-                              art: art,
-                              isCompleted: true,
+                      child: RepaintBoundary(
+                        child: FittedBox(
+                          fit: BoxFit.cover,
+                          clipBehavior: Clip.hardEdge,
+                          child: SizedBox(
+                            width: art.gridWidth.toDouble(),
+                            height: art.gridHeight.toDouble(),
+                            child: CustomPaint(
+                              painter: ArtPreviewPainter(
+                                art: art,
+                                isCompleted: true,
+                              ),
                             ),
                           ),
                         ),
                       ),
                     ),
                   ),
-                ),
 
-                // 2. Bottom Gradient Scrim & Meta Overlay (Idea 1)
-                Positioned(
-                  left: 0,
-                  right: 0,
-                  bottom: 0,
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 7),
-                    decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        colors: [
-                          Colors.transparent,
-                          Colors.black.withOpacity(0.0),
-                          Colors.black.withOpacity(0.40),
-                          Colors.black.withOpacity(0.72),
-                        ],
-                        stops: const [0.0, 0.15, 0.55, 1.0],
-                        begin: Alignment.topCenter,
-                        end: Alignment.bottomCenter,
-                      ),
-                    ),
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      crossAxisAlignment: CrossAxisAlignment.center,
-                      children: [
-                        _buildColorPaletteChip(context),
-                        _buildGridSizeChip(context),
-                      ],
-                    ),
-                  ),
-                ),
-              // Favorite button (top-right)
-              Positioned(
-                top: 6,
-                right: 6,
-                child: FavoriteHeartButton(
-                  isFavorite: isFavorite,
-                  onTap: onFavorite,
-                  iconSize: 15,
-                  padding: const EdgeInsets.all(6),
-                  darkBackdrop: true,
-                ),
-              ),
-              // Status / Lock badge (top-left)
-              if (isCompleted)
-                Positioned(
-                  top: 6,
-                  left: 6,
-                  child: Container(
-                    padding: const EdgeInsets.all(4),
-                    decoration: const BoxDecoration(
-                      color: Color(0xFF4CAF50),
-                      shape: BoxShape.circle,
-                    ),
-                    child: const Icon(
-                      Icons.check,
-                      size: 11,
-                      color: Colors.white,
-                    ),
-                  ),
-                )
-              else if (inProgress)
-                Positioned(
-                  top: 6,
-                  left: 6,
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 6,
-                      vertical: 2,
-                    ),
-                    decoration: BoxDecoration(
-                      color: Colors.black.withAlpha(120),
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                    child: Text(
-                      '$progress%',
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 10,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                  ),
-                )
-              else if (!isUnlocked)
-                Positioned(
-                  top: 6,
-                  left: 6,
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 6,
-                      vertical: 2,
-                    ),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFF263238).withAlpha(200),
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                    child: const Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(
-                          Icons.workspace_premium,
-                          color: Color(0xFFFFD54F),
-                          size: 13,
-                        ),
-                        SizedBox(width: 2),
-                        Text(
-                          'Pro',
-                          style: TextStyle(
-                            color: Colors.white,
-                            fontSize: 10,
-                            fontWeight: FontWeight.bold,
+                  // 2. Bottom Gradient Scrim & Meta Overlay (fades in as card expands)
+                  if (detailOpacity > 0.02)
+                    Positioned(
+                      left: 0,
+                      right: 0,
+                      bottom: 0,
+                      child: Opacity(
+                        opacity: detailOpacity,
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 8,
+                          ),
+                          decoration: BoxDecoration(
+                            gradient: LinearGradient(
+                              colors: [
+                                Colors.transparent,
+                                Colors.black.withOpacity(0.0),
+                                Colors.black.withOpacity(0.42),
+                                Colors.black.withOpacity(0.75),
+                              ],
+                              stops: const [0.0, 0.15, 0.55, 1.0],
+                              begin: Alignment.topCenter,
+                              end: Alignment.bottomCenter,
+                            ),
+                          ),
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            crossAxisAlignment: CrossAxisAlignment.center,
+                            children: [
+                              _buildColorPaletteChip(context),
+                              if (width >= 135) _buildGridSizeChip(context),
+                            ],
                           ),
                         ),
-                      ],
+                      ),
                     ),
-                  ),
-                ),
-            ],
-          ),
-          ),
-        ),
+                  // Favorite button (top-right)
+                  if (detailOpacity > 0.02)
+                    Positioned(
+                      top: 7,
+                      right: 7,
+                      child: Opacity(
+                        opacity: detailOpacity,
+                        child: FavoriteHeartButton(
+                          isFavorite: isFavorite,
+                          onTap: onFavorite,
+                          iconSize: 15,
+                          padding: const EdgeInsets.all(6),
+                          darkBackdrop: true,
+                        ),
+                      ),
+                    ),
+                  // Status / Lock badge (top-left)
+                  if (detailOpacity > 0.02 && isCompleted)
+                    Positioned(
+                      top: 7,
+                      left: 7,
+                      child: Opacity(
+                        opacity: detailOpacity,
+                        child: Container(
+                          padding: const EdgeInsets.all(4),
+                          decoration: const BoxDecoration(
+                            color: Color(0xFF4CAF50),
+                            shape: BoxShape.circle,
+                          ),
+                          child: const Icon(
+                            Icons.check,
+                            size: 11,
+                            color: Colors.white,
+                          ),
+                        ),
+                      ),
+                    )
+                  else if (detailOpacity > 0.02 && inProgress)
+                    Positioned(
+                      top: 7,
+                      left: 7,
+                      child: Opacity(
+                        opacity: detailOpacity,
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 6,
+                            vertical: 2,
+                          ),
+                          decoration: BoxDecoration(
+                            color: Colors.black.withAlpha(120),
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                          child: Text(
+                            '$progress%',
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 10,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                        ),
+                      ),
+                    )
+                  else if (detailOpacity > 0.02 && !isUnlocked)
+                    Positioned(
+                      top: 7,
+                      left: 7,
+                      child: Opacity(
+                        opacity: detailOpacity,
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 6,
+                            vertical: 2,
+                          ),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFF263238).withAlpha(200),
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                          child: const Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(
+                                Icons.workspace_premium,
+                                color: Color(0xFFFFD54F),
+                                size: 13,
+                              ),
+                              SizedBox(width: 2),
+                              Text(
+                                'Pro',
+                                style: TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 10,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          );
+        },
       ),
-    ),
-  );
-}
+    );
+  }
 
   Widget _buildColorPaletteChip(BuildContext context) {
     final maxDots = art.sortedNumbers.length > 3 ? 3 : art.sortedNumbers.length;
@@ -4866,10 +5035,7 @@ class _ShelfArtworkCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: Colors.black.withOpacity(0.40),
         borderRadius: BorderRadius.circular(9),
-        border: Border.all(
-          color: Colors.white.withOpacity(0.18),
-          width: 0.5,
-        ),
+        border: Border.all(color: Colors.white.withOpacity(0.18), width: 0.5),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -4891,10 +5057,7 @@ class _ShelfArtworkCard extends StatelessWidget {
                     width: 0.8,
                   ),
                   boxShadow: const [
-                    BoxShadow(
-                      color: Colors.black26,
-                      blurRadius: 1.5,
-                    ),
+                    BoxShadow(color: Colors.black26, blurRadius: 1.5),
                   ],
                 ),
               ),
@@ -4923,10 +5086,7 @@ class _ShelfArtworkCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: Colors.black.withOpacity(0.40),
         borderRadius: BorderRadius.circular(9),
-        border: Border.all(
-          color: Colors.white.withOpacity(0.18),
-          width: 0.5,
-        ),
+        border: Border.all(color: Colors.white.withOpacity(0.18), width: 0.5),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -4972,12 +5132,19 @@ class _ResultsCount extends StatelessWidget {
     final q = gallery.searchQuery;
     final status = gallery.statusFilter;
     String statusDesc = '';
-    if (status == ArtworkStatusFilter.notStarted) statusDesc = ' · ${l10n?.notStarted ?? 'Not started'}';
-    if (status == ArtworkStatusFilter.inProgress) statusDesc = ' · ${l10n?.inProgress ?? 'In progress'}';
-    if (status == ArtworkStatusFilter.completed) statusDesc = ' · ${l10n?.completed ?? 'Completed'}';
+    if (status == ArtworkStatusFilter.notStarted) {
+      statusDesc = ' · ${l10n?.notStarted ?? 'Not started'}';
+    }
+    if (status == ArtworkStatusFilter.inProgress) {
+      statusDesc = ' · ${l10n?.inProgress ?? 'In progress'}';
+    }
+    if (status == ArtworkStatusFilter.completed) {
+      statusDesc = ' · ${l10n?.completed ?? 'Completed'}';
+    }
 
     final artworkWord = count == 1 ? 'artwork' : 'artworks';
-    final label = '$count $artworkWord$statusDesc'
+    final label =
+        '$count $artworkWord$statusDesc'
         '${q.isNotEmpty ? ' for "$q"' : ''}';
     return Padding(
       padding: const EdgeInsets.fromLTRB(22, 6, 20, 0),
@@ -4998,15 +5165,20 @@ class _ResultsCount extends StatelessWidget {
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  const Icon(Icons.close_rounded,
-                      size: 14, color: AppStyle.primary),
+                  const Icon(
+                    Icons.close_rounded,
+                    size: 14,
+                    color: AppStyle.primary,
+                  ),
                   const SizedBox(width: 3),
-                  Text(l10n?.clearFilters ?? 'Clear filters',
-                      style: const TextStyle(
-                        fontSize: 12.5,
-                        fontWeight: FontWeight.w700,
-                        color: AppStyle.primary,
-                      )),
+                  Text(
+                    l10n?.clearFilters ?? 'Clear filters',
+                    style: const TextStyle(
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w700,
+                      color: AppStyle.primary,
+                    ),
+                  ),
                 ],
               ),
             ),
@@ -5023,8 +5195,9 @@ class _SkeletonGrid extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final crossAxisCount =
-        Responsive.catalogColumns(MediaQuery.sizeOf(context).width);
+    final crossAxisCount = Responsive.catalogColumns(
+      MediaQuery.sizeOf(context).width,
+    );
     return SliverPadding(
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 100),
       sliver: SliverGrid(
@@ -5138,21 +5311,25 @@ class _EmptyState extends StatelessWidget {
             const SizedBox(height: 16),
             Text(
               filtered ? 'No matches found' : 'No artworks yet',
-              style: const TextStyle(
-                  fontSize: 18, fontWeight: FontWeight.w700),
+              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
             ),
             const SizedBox(height: 6),
             Text(
               emptyMsg,
               textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 13.5, color: Theme.of(context).hintColor),
+              style: TextStyle(
+                fontSize: 13.5,
+                color: Theme.of(context).hintColor,
+              ),
             ),
             if (filtered) ...[
               const SizedBox(height: 18),
               ElevatedButton.icon(
                 onPressed: onClear ?? gallery.clearFilters,
                 icon: const Icon(Icons.close_rounded, size: 18),
-                label: Text(AppLocalizations.of(context)?.clearFilters ?? 'Clear filters'),
+                label: Text(
+                  AppLocalizations.of(context)?.clearFilters ?? 'Clear filters',
+                ),
                 style: ElevatedButton.styleFrom(
                   backgroundColor: AppStyle.primary,
                   foregroundColor: Colors.white,
@@ -5173,7 +5350,8 @@ class _ExitConfirmationDialog extends StatefulWidget {
   const _ExitConfirmationDialog({required this.parentContext});
 
   @override
-  State<_ExitConfirmationDialog> createState() => _ExitConfirmationDialogState();
+  State<_ExitConfirmationDialog> createState() =>
+      _ExitConfirmationDialogState();
 }
 
 class _ExitConfirmationDialogState extends State<_ExitConfirmationDialog>
@@ -5302,11 +5480,7 @@ class _ExitConfirmationDialogState extends State<_ExitConfirmationDialog>
               l10n?.exitDialogMessage ??
                   'Before you go, check out our other relaxing games or keep coloring!',
               textAlign: TextAlign.center,
-              style: TextStyle(
-                fontSize: 13.5,
-                color: subColor,
-                height: 1.4,
-              ),
+              style: TextStyle(fontSize: 13.5, color: subColor, height: 1.4),
             ),
             const SizedBox(height: 22),
 
@@ -5330,9 +5504,9 @@ class _ExitConfirmationDialogState extends State<_ExitConfirmationDialog>
                       ),
                       boxShadow: [
                         BoxShadow(
-                          color: const Color(0xFFFF2A6D).withAlpha(
-                            (_glowAnimation.value * 140).toInt(),
-                          ),
+                          color: const Color(
+                            0xFFFF2A6D,
+                          ).withAlpha((_glowAnimation.value * 140).toInt()),
                           blurRadius: 16 * _glowAnimation.value + 4,
                           offset: const Offset(0, 6),
                         ),
@@ -5462,7 +5636,9 @@ class _ExitConfirmationDialogState extends State<_ExitConfirmationDialog>
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(16),
                         side: BorderSide(
-                          color: const Color(0xFFFF5252).withAlpha(isDark ? 80 : 50),
+                          color: const Color(
+                            0xFFFF5252,
+                          ).withAlpha(isDark ? 80 : 50),
                         ),
                       ),
                     ),
@@ -5485,4 +5661,3 @@ class _ExitConfirmationDialogState extends State<_ExitConfirmationDialog>
     );
   }
 }
-
