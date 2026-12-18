@@ -4,8 +4,7 @@ import 'dart:io' show Platform;
 import 'dart:developer' as developer;
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/foundation.dart'
-    show VoidCallback, kDebugMode, kIsWeb, kReleaseMode;
-import 'package:firebase_remote_config/firebase_remote_config.dart';
+    show VoidCallback, kIsWeb, kReleaseMode;
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:pixel_art_app/data/services/ad_service.dart';
 import 'package:pixel_art_app/data/services/economy_config_service.dart';
@@ -18,10 +17,6 @@ class RemoteConfigService {
   static final RemoteConfigService _instance = RemoteConfigService._();
   factory RemoteConfigService() => _instance;
   RemoteConfigService._();
-
-  FirebaseRemoteConfig? _rcInstance;
-  FirebaseRemoteConfig get _remoteConfig =>
-      _rcInstance ??= FirebaseRemoteConfig.instance;
 
   FirebaseFirestore? _firestoreInstance;
   FirebaseFirestore get _firestore =>
@@ -229,181 +224,45 @@ class RemoteConfigService {
   void Function(String updateUrl)? onForceUpdateTriggered;
 
   Future<void> initialize() async {
-    // 1. Sync ads configuration from Admin App (Firestore: pixel_art/{flavor}/config/ads)
+    // Sync ads & app configuration exclusively from Firestore:
+    // pixel_art/{flavor}/config/ads
     await _syncFirestoreAdsConfig();
+    _applyAdsConfig();
     logAdsDiagnostics();
-
-    try {
-      // Set Remote Config settings (0s in debug for instant testing, 5m in production)
-      await _remoteConfig.setConfigSettings(
-        RemoteConfigSettings(
-          fetchTimeout: const Duration(seconds: 10),
-          minimumFetchInterval: kDebugMode
-              ? Duration.zero
-              : const Duration(minutes: 5),
-        ),
-      );
-
-      // Listen for real-time Remote Config updates published from Firebase Console
-      _remoteConfig.onConfigUpdated.listen(
-        (event) async {
-          try {
-            await _remoteConfig.activate();
-            _applyAdsConfig();
-            developer.log(
-              'Remote Config updated in real-time!',
-              name: 'RemoteConfig',
-            );
-            _checkForceUpdateRealtime();
-          } catch (e, stackTrace) {
-            developer.log(
-              'Failed to activate real-time Remote Config update',
-              name: 'RemoteConfig',
-              error: e,
-              stackTrace: stackTrace,
-            );
-          }
-        },
-        onError: (error, stackTrace) {
-          developer.log(
-            'Remote Config real-time stream connection error (continuing offline)',
-            name: 'RemoteConfig',
-            error: error,
-            stackTrace: stackTrace,
-          );
-        },
-      );
-
-      // Set defaults for Remote Config
-      await _remoteConfig.setDefaults(<String, dynamic>{
-        'pixelyart_show_ads': true,
-        'pixelyart_banner_ad_unit_id': '',
-        'pixelyart_interstitial_ad_unit_id': '',
-        'pixelyart_rewarded_ad_unit_id': '',
-        'pixelyart_app_open_ad_unit_id': '',
-        'pixelyart_min_version': '1.0.0',
-        'pixelyart_force_update_url': '',
-        // Ad pacing — tune from the console without a release.
-        'pixelyart_interstitial_cooldown_s': 90,
-        'pixelyart_interstitial_min_session_s': 120,
-        'pixelyart_interstitial_max_per_session': 4,
-        'pixelyart_interstitial_max_per_day': 12,
-        'pixelyart_interstitial_post_rewarded_s': 60,
-        'pixelyart_interstitial_min_progress_pct': 25,
-        'pixelyart_app_open_cooldown_s': 14400,
-        // Collapsible bottom banner (typical 15-30% eCPM lift); bool so it
-        // can be killed or A/B-tested from the console.
-        'pixelyart_banner_collapsible': true,
-        // Rewarded interstitial at the "next artwork" transition. Disabled
-        // until an ad unit id is set here (create a *rewarded interstitial*
-        // unit in AdMob first — the plain rewarded unit will not serve).
-        'pixelyart_rewarded_interstitial_ad_unit_id': '',
-        'pixelyart_next_art_reward_diamonds': 20,
-        // Native ads in the home grid. Disabled until a *native advanced*
-        // ad unit id is set here.
-        'pixelyart_native_ad_unit_id': '',
-        'pixelyart_home_native_ads_enabled': true,
-        // Free-diamond rewarded placements (shop tile, home pill, streak
-        // bonus) — amounts and caps tunable per flavor from the console.
-        'pixelyart_free_diamonds_enabled': true,
-        'pixelyart_rewarded_diamonds_amount': 25,
-        'pixelyart_rewarded_diamonds_daily_cap': 5,
-        'pixelyart_premium_artworks_enabled': true,
-        'pixelyart_diamond_cost_unlock_art': 100,
-        'pixelyart_plus_1day_product_id': 'pixel_art_plus_1day',
-        'pixelyart_plus_weekly_product_id': 'pixel_art_plus_weekly',
-        'pixelyart_plus_monthly_product_id': 'pixel_art_plus_monthly',
-        'pixelyart_plus_yearly_product_id': 'pixel_art_plus_yearly',
-        'pixelyart_remove_ads_product_id': 'pixel_art_remove_ads',
-
-        'pixelyart_plus_1day_price': '\$0.99 / day',
-        'pixelyart_plus_weekly_price': '\$2.99 / wk',
-        'pixelyart_plus_monthly_price': '\$7.99 / mo',
-        'pixelyart_plus_yearly_price': '\$29.99 / yr',
-        'pixelyart_remove_ads_price': '\$4.99',
-        'pixelyart_lifetime_pro_price': '\$19.99',
-
-        'pixelyart_plus_1day_offer': '24-Hour Pass',
-        'pixelyart_plus_weekly_offer': '7 Days Free Trial',
-        'pixelyart_plus_monthly_offer': 'Most Popular',
-        'pixelyart_plus_yearly_offer': 'Save 65% Best Value',
-        'pixelyart_remove_ads_offer': 'One-Time Purchase',
-        // Flavor-specific show_ads defaults. All flavors monetize with ads;
-        // PixelCalm is limited to banner + rewarded via
-        // FlavorConfig.fullScreenAdsEnabled (no interstitial/app-open there).
-        // Any of these can still be killed per-flavor from the Firebase
-        // console without a release.
-        'devotional_show_ads': true,
-        'anime_show_ads': true,
-        'pixelcalm_show_ads': true,
-        'diamond_show_ads': true,
-        'bible_show_ads': true,
-        'stitch_show_ads': true,
-      });
-
-      // Fetch and activate config parameters
-      bool updated = await _remoteConfig.fetchAndActivate();
-      developer.log(
-        'Remote Config fetchAndActivate completed. Status updated: $updated',
-      );
-
-      // Update AppConfig with remote config values
-      _applyAdsConfig();
-      developer.log(
-        'Remote Config values: showAds = $showAds, banner = $bannerAdUnitId',
-      );
-    } catch (e, stackTrace) {
-      developer.log(
-        'Failed to initialize/fetch Remote Config. Using defaults.',
-        error: e,
-        stackTrace: stackTrace,
-      );
-      // Fallback
-      _applyAdsConfig();
-    }
+    _checkForceUpdateRealtime();
   }
 
-  String _getFlavorKey(String baseKey) {
-    return FlavorConfig.getFlavorKey(currentFlavor, baseKey);
+  static String _snakeToCamel(String snake) {
+    final parts = snake.split('_');
+    if (parts.length <= 1) return snake;
+    return parts.first +
+        parts
+            .skip(1)
+            .where((p) => p.isNotEmpty)
+            .map((p) => p[0].toUpperCase() + p.substring(1))
+            .join();
   }
 
   bool _getBool(String baseKey, {bool fallback = true}) {
-    try {
-      final flavorKey = _getFlavorKey(baseKey);
-      if (_remoteConfig.getAll().containsKey(flavorKey)) {
-        return _remoteConfig.getBool(flavorKey);
-      }
-      return _remoteConfig.getBool('pixelyart_$baseKey');
-    } catch (_) {
-      return fallback;
-    }
+    final camel = _snakeToCamel(baseKey);
+    final v = _firestoreAdsConfig[camel] ?? _firestoreAdsConfig[baseKey];
+    if (v is bool) return v;
+    return fallback;
   }
 
-  String _getString(String baseKey) {
-    try {
-      final flavorKey = _getFlavorKey(baseKey);
-      if (_remoteConfig.getAll().containsKey(flavorKey)) {
-        final value = _remoteConfig.getString(flavorKey);
-        if (value.isNotEmpty) return value;
-      }
-      return _remoteConfig.getString('pixelyart_$baseKey');
-    } catch (_) {
-      return '';
-    }
+  String _getString(String baseKey, {String fallback = ''}) {
+    final camel = _snakeToCamel(baseKey);
+    final v = _firestoreAdsConfig[camel] ?? _firestoreAdsConfig[baseKey];
+    if (v is String && v.trim().isNotEmpty) return v.trim();
+    return fallback;
   }
 
   int _getInt(String baseKey, int fallback) {
-    try {
-      final flavorKey = _getFlavorKey(baseKey);
-      if (_remoteConfig.getAll().containsKey(flavorKey)) {
-        final v = _remoteConfig.getInt(flavorKey);
-        if (v > 0) return v;
-      }
-      final defaultVal = _remoteConfig.getInt('pixelyart_$baseKey');
-      return defaultVal > 0 ? defaultVal : fallback;
-    } catch (_) {
-      return fallback;
-    }
+    final camel = _snakeToCamel(baseKey);
+    final v = _firestoreAdsConfig[camel] ?? _firestoreAdsConfig[baseKey];
+    if (v is int && v > 0) return v;
+    if (v is num && v > 0) return v.toInt();
+    return fallback;
   }
 
   // Getters for dynamic configurations: Admin App (Firestore) -> Remote Config -> Local defaults
@@ -672,7 +531,7 @@ class RemoteConfigService {
   Map<String, dynamic> getAdsDiagnostics() {
     final flavorId = currentFlavor.name;
     final fsShow = _firestoreAdsConfig['showAds'];
-    final showSource = fsShow is bool ? 'Firestore' : 'RemoteConfig/Default';
+    final showSource = fsShow is bool ? 'Firestore' : 'Default';
 
     return {
       'flavor': flavorId,
@@ -687,9 +546,9 @@ class RemoteConfigService {
       'appOpenAdUnitId': appOpenAdUnitId,
       'appOpenSource': _getAdUnitSource('appOpenAdUnitId', 'app_open_ad_unit_id'),
       'rewardedInterstitialAdUnitId': rewardedInterstitialAdUnitId,
-      'rewardedInterstitialSource': _getFirestoreString('rewardedInterstitialAdUnitId') != null ? 'Firestore' : 'RemoteConfig/None',
+      'rewardedInterstitialSource': _getFirestoreString('rewardedInterstitialAdUnitId') != null ? 'Firestore' : 'None',
       'nativeAdUnitId': nativeAdUnitId,
-      'nativeSource': _getFirestoreString('nativeAdUnitId') != null ? 'Firestore' : 'RemoteConfig/None',
+      'nativeSource': _getFirestoreString('nativeAdUnitId') != null ? 'Firestore' : 'None',
       'interstitialCooldownS': interstitialCooldownSeconds,
       'interstitialMinSessionS': interstitialMinSessionSeconds,
       'appOpenCooldownS': appOpenCooldownSeconds,

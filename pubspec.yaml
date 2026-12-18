@@ -31,7 +31,6 @@ dependencies:
   firebase_core: ^2.27.0
   firebase_analytics: ^10.8.0
   cloud_firestore: ^4.17.0
-  firebase_remote_config: ^4.3.8
   package_info_plus: ^9.0.1
   audioplayers: ^6.7.1
   flutter_local_notifications: ^22.0.1
