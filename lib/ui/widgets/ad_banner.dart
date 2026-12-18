@@ -45,13 +45,23 @@ class _AdBannerState extends State<AdBanner> {
       }
     } else {
       final currentAdUnitId = RemoteConfigService().bannerAdUnitId;
+      if (currentAdUnitId.isEmpty) {
+        if (_ad != null) {
+          _ad?.dispose();
+          _ad = null;
+          setState(() => _loaded = false);
+        }
+        return;
+      }
       if (_ad == null) {
+        _retries = 0;
         if (_adSize == null) {
           _loadAdaptiveAdSize();
         } else {
           _load();
         }
       } else if (_ad != null && _ad!.adUnitId != currentAdUnitId) {
+        _retries = 0;
         _ad?.dispose();
         _ad = null;
         setState(() => _loaded = false);
@@ -98,8 +108,10 @@ class _AdBannerState extends State<AdBanner> {
     if (!AdService().isInitialized) return;
     final size = _adSize;
     if (size == null) return;
+    final adUnitId = RemoteConfigService().bannerAdUnitId;
+    if (adUnitId.isEmpty) return;
     final banner = BannerAd(
-      adUnitId: RemoteConfigService().bannerAdUnitId,
+      adUnitId: adUnitId,
       size: size,
       // Collapsible-bottom variant lifts banner eCPM where supported; plain
       // banner request when the RC flag is off.

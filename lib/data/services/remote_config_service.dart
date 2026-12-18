@@ -3,7 +3,8 @@ import 'dart:convert';
 import 'dart:io' show Platform;
 import 'dart:developer' as developer;
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:flutter/foundation.dart' show VoidCallback, kDebugMode, kIsWeb;
+import 'package:flutter/foundation.dart'
+    show VoidCallback, kDebugMode, kIsWeb, kReleaseMode;
 import 'package:firebase_remote_config/firebase_remote_config.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:pixel_art_app/data/services/ad_service.dart';
@@ -61,8 +62,7 @@ class RemoteConfigService {
       if (!AdService().isInitialized) {
         AdService().initialize();
       } else {
-        AdService().loadAppOpenAd();
-        AdService().preloadRewardedAd();
+        AdService().resetRetriesAndReload();
       }
     }
   }
@@ -180,6 +180,7 @@ class RemoteConfigService {
   }
 
   static final RegExp _adUnitIdRegex = RegExp(r'^ca-app-pub-\d+/\d+$');
+  static const String _googleTestPublisherPrefix = 'ca-app-pub-3940256099942544/';
 
   String? _getFirestoreString(String key) {
     final val = _firestoreAdsConfig[key];
@@ -198,6 +199,14 @@ class RemoteConfigService {
       developer.log(
         'Invalid Ad Unit ID in Firestore for "$key": "$cleaned". '
         'Contains "~" which indicates an AdMob App ID instead of an Ad Unit ID. Ignoring and falling back.',
+        name: 'AdsConfig',
+      );
+      return null;
+    }
+
+    if (kReleaseMode && cleaned.startsWith(_googleTestPublisherPrefix)) {
+      developer.log(
+        'Ignoring Google test Ad Unit ID in Firestore for "$key" in release build.',
         name: 'AdsConfig',
       );
       return null;
@@ -411,87 +420,46 @@ class RemoteConfigService {
 
   String get forceUpdateUrl => _getString('force_update_url');
 
-  /// Resolves an ad unit ID:
-  /// - Priority: Firestore -> Remote Config (`<flavor>_<key>` or `pixelyart_<key>`) -> Test Unit ID fallback.
-  String _getAdUnitId({
-    required String baseKey,
+  /// Resolves an ad unit ID from Firestore only.
+  /// In debug/test builds, falls back to Google's test ad unit ID when
+  /// Firestore has no valid ID configured. In release builds, returns '' so
+  /// test ads are never served.
+  String _getFirestoreOnlyAdUnitId({
+    required String firestoreKey,
     required String testUnitIdAndroid,
     required String testUnitIdIos,
   }) {
+    final fsId = _getFirestoreString(firestoreKey);
+    if (fsId != null) return fsId;
+
+    if (kReleaseMode) return '';
     final isIos = !kIsWeb && Platform.isIOS;
-    final testUnitId = isIos ? testUnitIdIos : testUnitIdAndroid;
-
-    try {
-      if (currentFlavor == AppFlavor.original) {
-        final flavorKey = _getFlavorKey(baseKey);
-        if (_remoteConfig.getAll().containsKey(flavorKey)) {
-          final val = _remoteConfig.getString(flavorKey);
-          if (val.isNotEmpty) return val;
-        }
-        final defaultVal = _remoteConfig.getString('pixelyart_$baseKey');
-        if (defaultVal.isNotEmpty) return defaultVal;
-        return testUnitId;
-      }
-
-      // Non-original flavors (stitch, devotional, anime, pixelcalm, diamond, bible):
-      final flavorKey = _getFlavorKey(baseKey);
-      if (_remoteConfig.getAll().containsKey(flavorKey)) {
-        final val = _remoteConfig.getString(flavorKey);
-        if (val.isNotEmpty) {
-          return val;
-        }
-      }
-
-      // Safe fallback when unconfigured:
-      return testUnitId;
-    } catch (_) {
-      return testUnitId;
-    }
+    return isIos ? testUnitIdIos : testUnitIdAndroid;
   }
 
-  String get bannerAdUnitId {
-    final fsId = _getFirestoreString('bannerAdUnitId');
-    if (fsId != null) return fsId;
+  String get bannerAdUnitId => _getFirestoreOnlyAdUnitId(
+        firestoreKey: 'bannerAdUnitId',
+        testUnitIdAndroid: AppConstants.testBannerAdUnitIdAndroid,
+        testUnitIdIos: AppConstants.testBannerAdUnitIdIos,
+      );
 
-    return _getAdUnitId(
-      baseKey: 'banner_ad_unit_id',
-      testUnitIdAndroid: AppConstants.testBannerAdUnitIdAndroid,
-      testUnitIdIos: AppConstants.testBannerAdUnitIdIos,
-    );
-  }
+  String get interstitialAdUnitId => _getFirestoreOnlyAdUnitId(
+        firestoreKey: 'interstitialAdUnitId',
+        testUnitIdAndroid: AppConstants.testInterstitialAdUnitIdAndroid,
+        testUnitIdIos: AppConstants.testInterstitialAdUnitIdIos,
+      );
 
-  String get interstitialAdUnitId {
-    final fsId = _getFirestoreString('interstitialAdUnitId');
-    if (fsId != null) return fsId;
+  String get rewardedAdUnitId => _getFirestoreOnlyAdUnitId(
+        firestoreKey: 'rewardedAdUnitId',
+        testUnitIdAndroid: AppConstants.testRewardedAdUnitIdAndroid,
+        testUnitIdIos: AppConstants.testRewardedAdUnitIdIos,
+      );
 
-    return _getAdUnitId(
-      baseKey: 'interstitial_ad_unit_id',
-      testUnitIdAndroid: AppConstants.testInterstitialAdUnitIdAndroid,
-      testUnitIdIos: AppConstants.testInterstitialAdUnitIdIos,
-    );
-  }
-
-  String get rewardedAdUnitId {
-    final fsId = _getFirestoreString('rewardedAdUnitId');
-    if (fsId != null) return fsId;
-
-    return _getAdUnitId(
-      baseKey: 'rewarded_ad_unit_id',
-      testUnitIdAndroid: AppConstants.testRewardedAdUnitIdAndroid,
-      testUnitIdIos: AppConstants.testRewardedAdUnitIdIos,
-    );
-  }
-
-  String get appOpenAdUnitId {
-    final fsId = _getFirestoreString('appOpenAdUnitId');
-    if (fsId != null) return fsId;
-
-    return _getAdUnitId(
-      baseKey: 'app_open_ad_unit_id',
-      testUnitIdAndroid: AppConstants.testAppOpenAdUnitIdAndroid,
-      testUnitIdIos: AppConstants.testAppOpenAdUnitIdIos,
-    );
-  }
+  String get appOpenAdUnitId => _getFirestoreOnlyAdUnitId(
+        firestoreKey: 'appOpenAdUnitId',
+        testUnitIdAndroid: AppConstants.testAppOpenAdUnitIdAndroid,
+        testUnitIdIos: AppConstants.testAppOpenAdUnitIdIos,
+      );
 
   /// Minimum gap between two interstitials.
   int get interstitialCooldownSeconds {
@@ -536,52 +504,15 @@ class RemoteConfigService {
   /// Whether banners request the collapsible-bottom variant.
   bool get bannerCollapsibleEnabled => _getBool('banner_collapsible');
 
-  /// Rewarded-interstitial unit for the "next artwork" moment.
-  /// Priority: Admin App (Firestore) -> Flavor-specific Remote Config -> Pixely (original only) -> Empty
-  String get rewardedInterstitialAdUnitId {
-    final fsId = _getFirestoreString('rewardedInterstitialAdUnitId');
-    if (fsId != null) return fsId;
-
-    try {
-      final flavorKey = _getFlavorKey('rewarded_interstitial_ad_unit_id');
-      if (_remoteConfig.getAll().containsKey(flavorKey)) {
-        final val = _remoteConfig.getString(flavorKey);
-        if (val.isNotEmpty) return val;
-      }
-      if (currentFlavor == AppFlavor.original) {
-        return _remoteConfig.getString(
-          'pixelyart_rewarded_interstitial_ad_unit_id',
-        );
-      }
-      return '';
-    } catch (_) {
-      return '';
-    }
-  }
+  /// Rewarded-interstitial unit for the "next artwork" moment (Firestore only).
+  String get rewardedInterstitialAdUnitId =>
+      _getFirestoreString('rewardedInterstitialAdUnitId') ?? '';
 
   /// Diamonds granted for watching the "next artwork" rewarded interstitial.
   int get nextArtRewardDiamonds => _getInt('next_art_reward_diamonds', 20);
 
-  /// Native-advanced unit for the home grid.
-  /// Priority: Admin App (Firestore) -> Flavor-specific Remote Config -> Pixely (original only) -> Empty
-  String get nativeAdUnitId {
-    final fsId = _getFirestoreString('nativeAdUnitId');
-    if (fsId != null) return fsId;
-
-    try {
-      final flavorKey = _getFlavorKey('native_ad_unit_id');
-      if (_remoteConfig.getAll().containsKey(flavorKey)) {
-        final val = _remoteConfig.getString(flavorKey);
-        if (val.isNotEmpty) return val;
-      }
-      if (currentFlavor == AppFlavor.original) {
-        return _remoteConfig.getString('pixelyart_native_ad_unit_id');
-      }
-      return '';
-    } catch (_) {
-      return '';
-    }
-  }
+  /// Native-advanced unit for the home grid (Firestore only).
+  String get nativeAdUnitId => _getFirestoreString('nativeAdUnitId') ?? '';
 
   /// Kill switch for home-grid native ads (unit id must also be set).
   bool get homeNativeAdsEnabled => _getBool('home_native_ads_enabled');
@@ -735,18 +666,7 @@ class RemoteConfigService {
 
   String _getAdUnitSource(String key, String baseKey) {
     if (_getFirestoreString(key) != null) return 'Firestore';
-    final flavorKey = _getFlavorKey(baseKey);
-    try {
-      if (_remoteConfig.getAll().containsKey(flavorKey)) {
-        final val = _remoteConfig.getString(flavorKey);
-        if (val.isNotEmpty) return 'RemoteConfig ($flavorKey)';
-      }
-      if (currentFlavor == AppFlavor.original) {
-        final val = _remoteConfig.getString('pixelyart_$baseKey');
-        if (val.isNotEmpty) return 'RemoteConfig (pixelyart_$baseKey)';
-      }
-    } catch (_) {}
-    return 'Fallback';
+    return kReleaseMode ? 'None (Release)' : 'Test Fallback (Debug)';
   }
 
   Map<String, dynamic> getAdsDiagnostics() {

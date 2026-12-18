@@ -67,7 +67,7 @@ class _ArtworkListScreenState extends State<ArtworkListScreen> {
     return base.where((art) {
       return art.name.toLowerCase().contains(query) ||
           art.category.toLowerCase().contains(query) ||
-          (art.tag != null && art.tag!.toLowerCase().contains(query));
+          (art.activeTag != null && art.activeTag!.toLowerCase().contains(query));
     }).toList();
   }
 

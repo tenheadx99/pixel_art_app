@@ -317,14 +317,9 @@ class _AppBootstrapState extends State<AppBootstrap>
     RemoteConfigService().attachStorage(localStorageService);
     SocialLinksService().attachStorage(localStorageService);
 
-    // UMP consent + Mobile Ads SDK init needs neither Remote Config nor IAP
-    // (ad unit IDs are read from RC at load time, after the await below), so
-    // it runs concurrently with the rest of bootstrap instead of serially.
-    final adInitFuture = AdService().initialize();
-
-    // Remote Config + dynamic app updates (via Firestore + RC fallback).
-    // Firebase itself is initialized earlier in bootstrapApp(); these are
-    // non-critical, so failures fall back to defaults without blocking the app.
+    // Remote Config + Firestore ads config + dynamic app updates.
+    // Run before AdService().initialize() so Firestore ad IDs are synced before
+    // AdService preloads AppOpen / Rewarded ads.
     try {
       await Future.wait([
         AnalyticsService().init(flavorName: currentFlavor.name),
@@ -337,6 +332,10 @@ class _AppBootstrapState extends State<AppBootstrap>
     } catch (e) {
       // Remote Config/PackageInfo are non-critical; continue with defaults.
     }
+
+    // UMP consent + Mobile Ads SDK init runs concurrently with local service
+    // setup (Sound, Notifications, DeepLinks) after Firestore ad IDs are ready.
+    final adInitFuture = AdService().initialize();
 
     final soundService = SoundService();
     await soundService.init();

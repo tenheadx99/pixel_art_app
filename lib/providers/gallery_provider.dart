@@ -146,7 +146,7 @@ class GalleryProvider extends ChangeNotifier {
             (a) =>
                 a.name.toLowerCase().contains(q) ||
                 a.category.toLowerCase().contains(q) ||
-                (a.tag != null && a.tag!.toLowerCase().contains(q)),
+                (a.activeTag != null && a.activeTag!.toLowerCase().contains(q)),
           )
           .toList();
     }
@@ -214,7 +214,7 @@ class GalleryProvider extends ChangeNotifier {
 
     // 1. Prioritize remote artworks and artworks explicitly tagged NEW
     for (final a in _catalog) {
-      if (a.id.startsWith('rmt_') || a.tag?.toUpperCase() == 'NEW') {
+      if (a.id.startsWith('rmt_') || a.activeTag?.toUpperCase() == 'NEW') {
         if (seen.add(a.id)) {
           list.add(a);
         }
@@ -277,7 +277,7 @@ class GalleryProvider extends ChangeNotifier {
     final list = List<PixelArt>.from(_catalog);
     list.sort((a, b) {
       int score(PixelArt art) {
-        final tag = art.tag?.toUpperCase() ?? '';
+        final tag = art.activeTag?.toUpperCase() ?? '';
         if (tag == 'POPULAR' || tag == 'HOT' || tag == 'TRENDING') return 3;
         if (tag == 'NEW' || art.id.startsWith('rmt_')) return 2;
         if (art.isPremium) return 1;
@@ -298,7 +298,7 @@ class GalleryProvider extends ChangeNotifier {
     return _catalog.where((a) {
       if (a.availableFrom != null && now.isBefore(a.availableFrom!)) return false;
       if (a.availableUntil != null && now.isAfter(a.availableUntil!)) return false;
-      final tag = a.tag?.toLowerCase() ?? '';
+      final tag = a.activeTag?.toLowerCase() ?? '';
       if (tag.contains('season') ||
           tag.contains('festiv') ||
           tag.contains('diwali') ||
@@ -486,7 +486,7 @@ class GalleryProvider extends ChangeNotifier {
         if (shelf.tag != null && shelf.tag!.isNotEmpty) {
           final q = shelf.tag!.trim().toLowerCase();
           return _catalog
-              .where((a) => a.tag?.trim().toLowerCase() == q)
+              .where((a) => a.activeTag?.toLowerCase() == q)
               .toList();
         }
         return const [];

@@ -569,16 +569,22 @@ class RemoteCatalogService {
       final rawCategory = o?['category'] as String?;
       final diamondCost = (o?['diamondCost'] as num?)?.toInt();
       final tag = o?['tag'] as String?;
+      final tagExpiresAt = (o?['tagExpiresAt'] as num?)?.toInt();
       final category =
           (rawCategory == null || rawCategory.isEmpty) ? null : rawCategory;
       entries.add((
-        (premium == null && category == null && diamondCost == null && tag == null)
+        (premium == null &&
+                category == null &&
+                diamondCost == null &&
+                tag == null &&
+                tagExpiresAt == null)
             ? art
             : art.copyWith(
                 isPremium: premium,
                 category: category,
                 diamondCost: diamondCost,
                 tag: tag,
+                tagExpiresAt: tagExpiresAt,
               ),
         (o?['sortOrder'] as num?)?.toInt() ?? i,
         entries.length,

@@ -102,6 +102,19 @@ class AdService {
   bool _isFresh(DateTime? loadedAt, Duration ttl) =>
       loadedAt != null && DateTime.now().difference(loadedAt) < ttl;
 
+  /// Resets retry counters and triggers fresh preloads when Firestore ad config
+  /// updates (e.g. after an offline cold start).
+  void resetRetriesAndReload() {
+    _interstitialRetries = 0;
+    _rewardedRetries = 0;
+    _rewardedInterstitialRetries = 0;
+    _appOpenRetries = 0;
+    if (_initialized && _adsEnabled) {
+      loadAppOpenAd();
+      preloadRewardedAd();
+    }
+  }
+
   Future<void> initialize() async {
     if (_initialized) return;
     if (AppConfig.disableAds) return;
@@ -237,12 +250,14 @@ class AdService {
       onLoaded?.call();
       return;
     }
+    final adUnitId = RemoteConfigService().interstitialAdUnitId;
+    if (adUnitId.isEmpty) return;
     _interstitialAd?.dispose();
     _interstitialAd = null;
     AnalyticsService().logAdLoadStart(adFormat: 'interstitial', placement: 'session_exit');
     final loadStartMs = DateTime.now().millisecondsSinceEpoch;
     InterstitialAd.load(
-      adUnitId: RemoteConfigService().interstitialAdUnitId,
+      adUnitId: adUnitId,
       request: const AdRequest(),
       adLoadCallback: InterstitialAdLoadCallback(
         onAdLoaded: (ad) {
@@ -468,6 +483,8 @@ class AdService {
   /// is already cached or a load is in flight.
   void preloadRewardedAd() {
     if (!_initialized || !_adsEnabled || _rewardedLoading || isRewardedAdReady) return;
+    final adUnitId = RemoteConfigService().rewardedAdUnitId;
+    if (adUnitId.isEmpty) return;
     _rewardedAd?.dispose();
     _rewardedAd = null;
     _rewardedLoading = true;
@@ -475,7 +492,7 @@ class AdService {
     AnalyticsService().logAdLoadStart(adFormat: 'rewarded', placement: 'user_reward');
     final rLoadStartMs = DateTime.now().millisecondsSinceEpoch;
     RewardedAd.load(
-      adUnitId: RemoteConfigService().rewardedAdUnitId,
+      adUnitId: adUnitId,
       request: const AdRequest(),
       rewardedAdLoadCallback: RewardedAdLoadCallback(
         onAdLoaded: (ad) {
@@ -583,12 +600,14 @@ class AdService {
     if (_appOpenAd != null && _isFresh(_appOpenLoadedAt, _appOpenAdTtl)) {
       return;
     }
+    final adUnitId = RemoteConfigService().appOpenAdUnitId;
+    if (adUnitId.isEmpty) return;
     _appOpenAd?.dispose();
     _appOpenAd = null;
     AnalyticsService().logAdLoadStart(adFormat: 'app_open', placement: 'resume');
     final aoLoadStartMs = DateTime.now().millisecondsSinceEpoch;
     AppOpenAd.load(
-      adUnitId: RemoteConfigService().appOpenAdUnitId,
+      adUnitId: adUnitId,
       request: const AdRequest(),
       adLoadCallback: AppOpenAdLoadCallback(
         onAdLoaded: (ad) {

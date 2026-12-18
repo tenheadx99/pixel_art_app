@@ -17,6 +17,19 @@ class PixelArt {
   /// configured via admin panel in Firestore.
   final String? tag;
 
+  /// Optional epoch-ms timestamp after which [tag] expires and is hidden.
+  final int? tagExpiresAt;
+
+  /// Effective tag, or null if unset or expired.
+  String? get activeTag {
+    if (tag == null || tag!.trim().isEmpty) return null;
+    if (tagExpiresAt != null &&
+        DateTime.now().millisecondsSinceEpoch >= tagExpiresAt!) {
+      return null;
+    }
+    return tag!.trim();
+  }
+
   /// Per-artwork diamond cost configured by admin (null = default 100).
   final int? diamondCost;
 
@@ -47,6 +60,7 @@ class PixelArt {
     this.difficulty = 1,
     this.isPremium = false,
     this.tag,
+    this.tagExpiresAt,
     this.diamondCost,
     this.availableFrom,
     this.availableUntil,
@@ -104,6 +118,8 @@ class PixelArt {
       'difficulty': difficulty,
       'isPremium': isPremium,
       if (tag != null && tag!.isNotEmpty) 'tag': tag,
+      if (tag != null && tag!.isNotEmpty && tagExpiresAt != null)
+        'tagExpiresAt': tagExpiresAt,
       if (diamondCost != null && diamondCost! > 0) 'diamondCost': diamondCost,
       if (availableFrom != null)
         'availableFrom': availableFrom!.toIso8601String(),
@@ -119,6 +135,7 @@ class PixelArt {
     bool? isPremium,
     int? diamondCost,
     String? tag,
+    int? tagExpiresAt,
   }) {
     return PixelArt(
       id: id,
@@ -132,6 +149,7 @@ class PixelArt {
       difficulty: difficulty,
       isPremium: isPremium ?? this.isPremium,
       tag: tag ?? this.tag,
+      tagExpiresAt: tagExpiresAt ?? this.tagExpiresAt,
       diamondCost: diamondCost ?? this.diamondCost,
       availableFrom: availableFrom,
       availableUntil: availableUntil,
@@ -192,6 +210,7 @@ class PixelArt {
       difficulty: (json['difficulty'] as num?)?.toInt() ?? 1,
       isPremium: json['isPremium'] as bool? ?? false,
       tag: tag,
+      tagExpiresAt: (json['tagExpiresAt'] as num?)?.toInt(),
       diamondCost: (json['diamondCost'] as num?)?.toInt(),
       availableFrom: DateTime.tryParse(json['availableFrom'] as String? ?? ''),
       availableUntil: DateTime.tryParse(json['availableUntil'] as String? ?? ''),

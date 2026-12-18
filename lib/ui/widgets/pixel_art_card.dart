@@ -67,9 +67,9 @@ class PixelArtCard extends StatelessWidget {
             borderRadius: BorderRadius.circular(19),
             child: SpecularSheen(
               enabled: isCompleted ||
-                  (art.tag != null &&
+                  (art.activeTag != null &&
                       const {'NEW', 'TRENDING', 'HOT'}
-                          .contains(art.tag!.trim().toUpperCase())),
+                          .contains(art.activeTag!.toUpperCase())),
               child: Stack(
               children: [
                 // 1. Full-Bleed Artwork Canvas
@@ -263,7 +263,7 @@ class PixelArtCard extends StatelessWidget {
                       ),
                       const SizedBox(width: 5),
                     ],
-                    if (art.tag != null && art.tag!.trim().isNotEmpty)
+                    if (art.activeTag != null)
                       Flexible(child: _buildTagBadge(context)),
                   ],
                 ),
@@ -286,7 +286,7 @@ class PixelArtCard extends StatelessWidget {
 }
 
   Widget _buildTagBadge(BuildContext context) {
-    final rawTag = art.tag!.trim();
+    final rawTag = art.activeTag!;
     final tagUpper = rawTag.toUpperCase();
 
     final (List<Color> gradient, IconData icon) = switch (tagUpper) {

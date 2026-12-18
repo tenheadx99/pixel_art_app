@@ -88,6 +88,37 @@ void main() {
       expect(rmt.tag, 'NEW');
     });
 
+    test('tagExpiresAt hides expired tags via activeTag', () {
+      final pastMs = DateTime.now()
+          .subtract(const Duration(hours: 1))
+          .millisecondsSinceEpoch;
+      final futureMs = DateTime.now()
+          .add(const Duration(hours: 1))
+          .millisecondsSinceEpoch;
+      final merged = RemoteCatalogService.mergeCatalog(
+        bundled,
+        [
+          {...remoteDoc('rmt_expired'), 'tag': 'NEW', 'tagExpiresAt': pastMs},
+          {...remoteDoc('rmt_active'), 'tag': 'HOT', 'tagExpiresAt': futureMs},
+        ],
+        {
+          'a': {'tag': 'POPULAR', 'tagExpiresAt': pastMs},
+          'b': {'tag': 'TRENDING', 'tagExpiresAt': futureMs},
+        },
+      );
+      final a = merged.firstWhere((x) => x.id == 'a');
+      final b = merged.firstWhere((x) => x.id == 'b');
+      final rmtExpired = merged.firstWhere((x) => x.id == 'rmt_expired');
+      final rmtActive = merged.firstWhere((x) => x.id == 'rmt_active');
+
+      expect(a.tag, 'POPULAR');
+      expect(a.activeTag, isNull);
+      expect(b.activeTag, 'TRENDING');
+      expect(rmtExpired.tag, 'NEW');
+      expect(rmtExpired.activeTag, isNull);
+      expect(rmtActive.activeTag, 'HOT');
+    });
+
     test('sortOrder from overrides and remote docs interleaves the list', () {
       final merged = RemoteCatalogService.mergeCatalog(
         bundled,
