@@ -43,11 +43,11 @@ void main() {
       expect(AppConfig.disableAds, isFalse);
     });
 
-    test('PixelCalm (clam) flavor has ads enabled in rewarded-only mode', () {
+    test('PixelCalm (clam) flavor has ads enabled by default', () {
       final config = FlavorConfig.of(AppFlavor.pixelcalm);
-      expect(config.adsEnabled, isTrue, reason: 'PixelCalm flavor must have adsEnabled: true for rewarded ads');
-      expect(config.fullScreenAdsEnabled, isFalse, reason: 'PixelCalm blocks interstitials/app-open');
-      expect(config.bannerAdsEnabled, isFalse, reason: 'PixelCalm blocks banners');
+      expect(config.adsEnabled, isTrue, reason: 'PixelCalm flavor must have adsEnabled: true');
+      expect(config.fullScreenAdsEnabled, isTrue);
+      expect(config.bannerAdsEnabled, isTrue);
 
       setFlavorForTesting(AppFlavor.pixelcalm);
       AppConfig.disableAds = !config.adsEnabled;
@@ -55,8 +55,8 @@ void main() {
       AppConfig.disableBannerAds = !config.bannerAdsEnabled;
 
       expect(AppConfig.disableAds, isFalse);
-      expect(AppConfig.disableFullScreenAds, isTrue);
-      expect(AppConfig.disableBannerAds, isTrue);
+      expect(AppConfig.disableFullScreenAds, isFalse);
+      expect(AppConfig.disableBannerAds, isFalse);
     });
 
     test('Bible flavor has ads enabled by default', () {
