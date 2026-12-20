@@ -289,11 +289,15 @@ class _StoryCardSheetState extends State<StoryCardSheet> {
                             children: [
                               Icon(Icons.share_rounded, size: 20),
                               SizedBox(width: 8),
-                              Text(
-                                'Share to WhatsApp Status & Story',
-                                style: TextStyle(
-                                  fontSize: 15,
-                                  fontWeight: FontWeight.w700,
+                              Flexible(
+                                child: Text(
+                                  'Share to WhatsApp Status & Story',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    fontSize: 15,
+                                    fontWeight: FontWeight.w700,
+                                  ),
                                 ),
                               ),
                             ],

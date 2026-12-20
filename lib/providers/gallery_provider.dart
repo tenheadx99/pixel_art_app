@@ -531,6 +531,13 @@ class GalleryProvider extends ChangeNotifier {
   /// promoted as the daily fallback.
   Set<String> _retiredIds = {};
 
+  /// Re-evaluates time-sensitive getters (`activeTag` / `tagExpiresAt`,
+  /// `availableFrom` / `availableUntil`) on foreground resume without
+  /// waiting for a full catalog refetch.
+  void refreshEphemeralMetadata() {
+    notifyListeners();
+  }
+
   /// Replaces the catalog once the remote (admin-published) merge lands.
   /// User state (completed/favorites/progress) is keyed by art id and needs
   /// no migration.

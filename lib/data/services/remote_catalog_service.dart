@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:math' as math;
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/foundation.dart' show compute, visibleForTesting;
@@ -41,6 +42,10 @@ class RemoteCatalogService {
   final String _flavorId = currentFlavor.name;
 
   String get _versionPrefKey => 'remote_catalog_version_$_flavorId';
+  String get _artworksVersionPrefKey => 'remote_artworks_version_$_flavorId';
+  String get _overridesVersionPrefKey => 'remote_overrides_version_$_flavorId';
+
+  static const int _statsShardCount = 10;
 
   bool _premiumArtworksEnabled = true;
   bool get premiumArtworksEnabled => _premiumArtworksEnabled;
@@ -157,17 +162,47 @@ class RemoteCatalogService {
       }
       final version = (rootData?['catalogVersion'] as num?)?.toInt();
       if (version == null) return null;
+      final artworksVer =
+          (rootData?['artworksVersion'] as num?)?.toInt() ?? version;
+      final overridesVer =
+          (rootData?['overridesVersion'] as num?)?.toInt() ?? version;
 
       final cachedVersion = _storage.getInt(_versionPrefKey, defaultValue: -1);
-      var snaps = version == cachedVersion
-          ? await _getCollections(db, Source.cache)
-          : null;
-      // Version changed since the last fetch (or the local cache was
-      // evicted): go to the server.
-      snaps ??= await _getCollections(db, Source.serverAndCache);
-      if (snaps == null) return null;
+      final cachedArtworksVer = _storage.getInt(
+        _artworksVersionPrefKey,
+        defaultValue: cachedVersion,
+      );
+      final cachedOverridesVer = _storage.getInt(
+        _overridesVersionPrefKey,
+        defaultValue: cachedVersion,
+      );
+
+      final artworksFuture = _fetchCollectionWithCache(
+        db,
+        'artworks',
+        versionMatches: artworksVer == cachedArtworksVer,
+      );
+      final overridesFuture = _fetchCollectionWithCache(
+        db,
+        'overrides',
+        versionMatches: overridesVer == cachedOverridesVer,
+      );
+      final (artworksSnap, overridesSnap) =
+          await (artworksFuture, overridesFuture).wait;
+      if (artworksSnap == null || overridesSnap == null) return null;
 
       _storage.setInt(_versionPrefKey, version);
+      _storage.setInt(_artworksVersionPrefKey, artworksVer);
+      _storage.setInt(_overridesVersionPrefKey, overridesVer);
+
+      final artworkDocs = [
+        for (final d in artworksSnap.docs)
+          {...d.data(), 'id': d.data()['id'] ?? d.id},
+      ];
+      final overrides = {
+        for (final d in overridesSnap.docs) d.id: d.data(),
+      };
+
       String? appVersion;
       try {
         appVersion = (await PackageInfo.fromPlatform()).version;
@@ -176,8 +211,6 @@ class RemoteCatalogService {
         // build new enough to contain this code can render them. Failing the
         // whole fetch here would silently drop the entire remote catalog.
       }
-      final artworkDocs = snaps.$1;
-      final overrides = snaps.$2;
       // Progress hand-off must run before computing the retained set: a
       // successfully handed-off original needs no retention (its progress now
       // lives on the replacement, which is in the catalog).
@@ -195,11 +228,14 @@ class RemoteCatalogService {
             art.id,
       };
       _retiredIds = keepHiddenIds;
-      return mergeCatalog(
+
+      final parsedRemote = artworkDocs.isEmpty
+          ? const <(PixelArt, int)>[]
+          : await compute(_parseRemoteArtworks, (artworkDocs, appVersion));
+      return _mergeWithParsedRemote(
         bundled,
-        artworkDocs,
+        parsedRemote,
         overrides,
-        currentAppVersion: appVersion,
         keepHiddenIds: keepHiddenIds,
       );
     } catch (_) {
@@ -482,13 +518,14 @@ class RemoteCatalogService {
     return restored;
   }
 
-  /// Anonymous per-art completion counter and daily telemetry for the admin dashboard
-  /// (`stats/{artId}.completions` and `daily_stats/{yyyy-MM-dd}`). Fire-and-forget:
-  /// failures are irrelevant to gameplay.
+  /// Anonymous per-art completion counter and daily telemetry for the admin dashboard.
+  /// Writes to a random shard (`shards/shard_{0..9}`) to avoid Firestore's
+  /// ~1 write/sec per-document contention limit on popular artworks/days.
   void reportCompletion(String artId, {bool isDaily = false}) {
     try {
+      final shardId = 'shard_${math.Random().nextInt(_statsShardCount)}';
       FirebaseFirestore.instance
-          .doc('$_root/$_flavorId/stats/$artId')
+          .doc('$_root/$_flavorId/stats/$artId/shards/$shardId')
           .set(
             {'completions': FieldValue.increment(1)},
             SetOptions(merge: true),
@@ -499,7 +536,7 @@ class RemoteCatalogService {
       final dateKey =
           '${now.year}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')}';
       FirebaseFirestore.instance
-          .doc('$_root/$_flavorId/daily_stats/$dateKey')
+          .doc('$_root/$_flavorId/daily_stats/$dateKey/shards/$shardId')
           .set(
             {
               'date': dateKey,
@@ -515,48 +552,61 @@ class RemoteCatalogService {
     }
   }
 
-  Future<
-      (
-        List<Map<String, dynamic>>,
-        Map<String, Map<String, dynamic>>,
-      )?> _getCollections(FirebaseFirestore db, Source source) async {
-    try {
-      final options = GetOptions(source: source);
-      final snaps = await Future.wait([
-        db.collection('$_root/$_flavorId/artworks').get(options),
-        db.collection('$_root/$_flavorId/overrides').get(options),
-      ]);
-      // An empty cache result is indistinguishable from an evicted cache;
-      // treat it as a miss so the caller refetches from the server (a real
-      // fully-empty catalog just costs that one cheap re-query).
-      if (source == Source.cache && snaps.every((s) => s.docs.isEmpty)) {
-        return null;
+  Future<QuerySnapshot<Map<String, dynamic>>?> _fetchCollectionWithCache(
+    FirebaseFirestore db,
+    String collectionName, {
+    required bool versionMatches,
+  }) async {
+    final col = db.collection('$_root/$_flavorId/$collectionName');
+    if (versionMatches) {
+      try {
+        final cached = await col.get(const GetOptions(source: Source.cache));
+        if (cached.docs.isNotEmpty) return cached;
+      } on FirebaseException {
+        // Cache miss — fall through to server.
       }
-      return (
-        [for (final d in snaps[0].docs) {...d.data(), 'id': d.data()['id'] ?? d.id}],
-        {for (final d in snaps[1].docs) d.id: d.data()},
-      );
+    }
+    try {
+      return await col.get(const GetOptions(source: Source.serverAndCache));
     } on FirebaseException {
-      if (source == Source.cache) return null;
-      rethrow;
+      return null;
     }
   }
 
-  /// Merge rule (mirrors the admin panel's `CatalogEntry`):
-  ///  - bundled art: dropped when its override says `hidden` — unless its id
-  ///    is in [keepHiddenIds] (user has local state on it, see [retiredIds]);
-  ///    `isPremium` and `category` overridden when set; sortOrder = override
-  ///    or manifest index
-  ///  - remote art: dropped when not `visible`, outside its availability
-  ///    window, gated behind a newer `minAppVersion` (schema features this
-  ///    build can't render, e.g. split artworks), or carrying unusable split
-  ///    metadata; sortOrder from the doc (default 0)
-  ///  - sorted by sortOrder, insertion order as the tiebreak
-  static List<PixelArt> mergeCatalog(
+  static List<(PixelArt, int)> _parseRemoteArtworks(
+    (List<Map<String, dynamic>>, String?) input,
+  ) {
+    final (artworkDocs, currentAppVersion) = input;
+    final parsed = <(PixelArt, int)>[];
+    final now = DateTime.now();
+    for (final data in artworkDocs) {
+      if (data['visible'] == false) continue;
+      final minVersion = data['minAppVersion'] as String?;
+      if (_isGatedByVersion(minVersion, currentAppVersion)) {
+        continue;
+      }
+      final PixelArt art;
+      try {
+        art = PixelArt.fromJson(data);
+      } catch (_) {
+        continue; // One malformed doc must not take down the whole catalog.
+      }
+      if (art.isSplit && !SplitArt.validSplit(art)) continue;
+      if (art.availableFrom != null && now.isBefore(art.availableFrom!)) {
+        continue;
+      }
+      if (art.availableUntil != null && now.isAfter(art.availableUntil!)) {
+        continue;
+      }
+      parsed.add((art, (data['sortOrder'] as num?)?.toInt() ?? 0));
+    }
+    return parsed;
+  }
+
+  static List<PixelArt> _mergeWithParsedRemote(
     List<PixelArt> bundled,
-    List<Map<String, dynamic>> artworkDocs,
+    List<(PixelArt, int)> parsedRemote,
     Map<String, Map<String, dynamic>> overrides, {
-    String? currentAppVersion,
     Set<String> keepHiddenIds = const {},
   }) {
     final entries = <(PixelArt, int, int)>[];
@@ -591,33 +641,8 @@ class RemoteCatalogService {
       ));
     }
 
-    final now = DateTime.now();
-    for (final data in artworkDocs) {
-      if (data['visible'] == false) continue;
-      final minVersion = data['minAppVersion'] as String?;
-      if (_isGatedByVersion(minVersion, currentAppVersion)) {
-        continue;
-      }
-      final PixelArt art;
-      try {
-        art = PixelArt.fromJson(data);
-      } catch (_) {
-        continue; // One malformed doc must not take down the whole catalog.
-      }
-      // Malformed split metadata (dims not divisible, absurd tile count)
-      // would break the part picker — drop the doc, not the app.
-      if (art.isSplit && !SplitArt.validSplit(art)) continue;
-      if (art.availableFrom != null && now.isBefore(art.availableFrom!)) {
-        continue;
-      }
-      if (art.availableUntil != null && now.isAfter(art.availableUntil!)) {
-        continue;
-      }
-      entries.add((
-        art,
-        (data['sortOrder'] as num?)?.toInt() ?? 0,
-        entries.length,
-      ));
+    for (final (art, sortOrder) in parsedRemote) {
+      entries.add((art, sortOrder, entries.length));
     }
 
     entries.sort((a, b) {
@@ -625,5 +650,31 @@ class RemoteCatalogService {
       return bySort != 0 ? bySort : a.$3.compareTo(b.$3);
     });
     return [for (final e in entries) e.$1];
+  }
+
+  /// Merge rule (mirrors the admin panel's `CatalogEntry`):
+  ///  - bundled art: dropped when its override says `hidden` — unless its id
+  ///    is in [keepHiddenIds] (user has local state on it, see [retiredIds]);
+  ///    `isPremium` and `category` overridden when set; sortOrder = override
+  ///    or manifest index
+  ///  - remote art: dropped when not `visible`, outside its availability
+  ///    window, gated behind a newer `minAppVersion` (schema features this
+  ///    build can't render, e.g. split artworks), or carrying unusable split
+  ///    metadata; sortOrder from the doc (default 0)
+  ///  - sorted by sortOrder, insertion order as the tiebreak
+  static List<PixelArt> mergeCatalog(
+    List<PixelArt> bundled,
+    List<Map<String, dynamic>> artworkDocs,
+    Map<String, Map<String, dynamic>> overrides, {
+    String? currentAppVersion,
+    Set<String> keepHiddenIds = const {},
+  }) {
+    final parsedRemote = _parseRemoteArtworks((artworkDocs, currentAppVersion));
+    return _mergeWithParsedRemote(
+      bundled,
+      parsedRemote,
+      overrides,
+      keepHiddenIds: keepHiddenIds,
+    );
   }
 }

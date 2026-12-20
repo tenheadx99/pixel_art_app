@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import 'package:firebase_core/firebase_core.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:firebase_crashlytics/firebase_crashlytics.dart';
 import 'l10n/app_localizations.dart';
@@ -109,6 +110,14 @@ Future<void> bootstrapApp() async {
       options: DefaultFirebaseOptions.currentPlatform,
     );
     _firebaseReady = true;
+    // Cap Firestore offline persistence cache at 50 MB to prevent unbounded
+    // disk growth on long-lived installs.
+    try {
+      FirebaseFirestore.instance.settings = const Settings(
+        persistenceEnabled: true,
+        cacheSizeBytes: 50 * 1024 * 1024,
+      );
+    } catch (_) {}
     FirebaseMessaging.onBackgroundMessage(firebaseMessagingBackgroundHandler);
     final crashlytics = FirebaseCrashlytics.instance;
     // Framework (build/layout/paint) errors → Crashlytics.
@@ -203,6 +212,14 @@ class _AppBootstrapState extends State<AppBootstrap>
     final now = DateTime.now();
     if (lastFetch != null &&
         now.difference(lastFetch) < _catalogRefreshCooldown) {
+      // Even when skipping the remote fetch, re-evaluate time-based metadata
+      // (expired tagExpiresAt badges, seasonal windows) on foreground resume.
+      final ctx = appNavigatorKey.currentContext;
+      if (ctx != null) {
+        try {
+          ctx.read<GalleryProvider>().refreshEphemeralMetadata();
+        } catch (_) {}
+      }
       return; // Skip heavy remote fetch & JSON deserialization on quick app switches
     }
     _lastCatalogFetchAt = now;

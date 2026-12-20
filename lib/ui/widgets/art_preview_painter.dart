@@ -25,8 +25,38 @@ class ArtPreviewPainter extends CustomPainter {
     this.filledMask,
   });
 
+  // LRU cache of recorded Pictures for static previews (filledMask == null).
+  // Eliminates repeated O(W*H) grid scans when cards scroll off/on screen.
+  static final Map<String, Picture> _pictureCache = {};
+  static const int _maxCachedPictures = 150;
+
   @override
   void paint(Canvas canvas, Size size) {
+    if (filledMask == null) {
+      final key =
+          '${art.id}_${isCompleted}_${size.width.round()}x${size.height.round()}';
+      final cached = _pictureCache.remove(key);
+      if (cached != null) {
+        _pictureCache[key] = cached; // Refresh LRU order.
+        canvas.drawPicture(cached);
+        return;
+      }
+      final recorder = PictureRecorder();
+      final recCanvas = Canvas(recorder, Offset.zero & size);
+      _paintDirect(recCanvas, size);
+      final picture = recorder.endRecording();
+      if (_pictureCache.length >= _maxCachedPictures) {
+        final oldestKey = _pictureCache.keys.first;
+        _pictureCache.remove(oldestKey)?.dispose();
+      }
+      _pictureCache[key] = picture;
+      canvas.drawPicture(picture);
+      return;
+    }
+    _paintDirect(canvas, size);
+  }
+
+  void _paintDirect(Canvas canvas, Size size) {
     final cw = size.width / art.gridWidth;
     final ch = size.height / art.gridHeight;
 
