@@ -3415,11 +3415,10 @@ class _ColoringScreenState extends State<ColoringScreen>
         curve: Curves.easeOutBack,
         child: Container(
           key: _diamondChipKey,
-          margin: useSidePanel ? EdgeInsets.zero : const EdgeInsets.only(bottom: 6),
-          padding: const EdgeInsets.symmetric(
-            horizontal: 10,
-            vertical: 3.5,
-          ),
+          margin: useSidePanel
+              ? EdgeInsets.zero
+              : const EdgeInsets.only(bottom: 6),
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3.5),
           decoration: BoxDecoration(
             color: circleBg,
             borderRadius: BorderRadius.circular(16),
@@ -3897,7 +3896,8 @@ class _ColoringScreenState extends State<ColoringScreen>
               .where((n) => provider.fillPercentForNumber(n) < 1.0)
               .length;
     final selectedNumber = provider.selectedNumber;
-    final selectedColor = art?.colorForNumber(selectedNumber) ??
+    final selectedColor =
+        art?.colorForNumber(selectedNumber) ??
         AppStyle.numberToColor(selectedNumber);
 
     return Container(
