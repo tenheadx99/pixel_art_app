@@ -98,8 +98,8 @@ android {
         create("original") {
             dimension = "app"
             applicationId = "com.tenhead.pixelyart"
-            versionCode = 29
-            versionName = "2.2.0"
+            versionCode = 30
+            versionName = "2.2.1"
             resValue("string", "app_name", "Pixely")
             manifestPlaceholders["admobAppId"] =
                 "ca-app-pub-7469053965996793~6638258557"
@@ -108,8 +108,8 @@ android {
         create("devotional") {
             dimension = "app"
             applicationId = "com.tenhead.divinepixels"
-            versionCode = 14
-            versionName = "1.3.0"
+            versionCode = 15
+            versionName = "1.3.1"
             resValue("string", "app_name", "Bhakti Rang: Color by Number")
             manifestPlaceholders["admobAppId"] =
                 "ca-app-pub-7469053965996793~3225607674"
@@ -118,8 +118,8 @@ android {
         create("anime") {
             dimension = "app"
             applicationId = "com.tenhead.animepixels"
-            versionCode = 14
-            versionName = "1.4.0"
+            versionCode = 15
+            versionName = "1.4.1"
             resValue("string", "app_name", "Anime Pixels")
             manifestPlaceholders["admobAppId"] =
                 "ca-app-pub-7469053965996793~9417209994"
@@ -128,8 +128,8 @@ android {
         create("pixelcalm") {
             dimension = "app"
             applicationId = "com.tenhead.pixelcalm"
-            versionCode = 24
-            versionName = "2.5.0"
+            versionCode = 25
+            versionName = "2.5.1"
             resValue("string", "app_name", "PixelCalm")
             manifestPlaceholders["admobAppId"] =
                 "ca-app-pub-7469053965996793~8454188516"
@@ -138,8 +138,8 @@ android {
         create("diamond") {
             dimension = "app"
             applicationId = "com.tenhead.gemart"
-            versionCode = 27
-            versionName = "2.6.0"
+            versionCode = 28
+            versionName = "2.6.1"
             resValue("string", "app_name", "Gem Art")
             manifestPlaceholders["admobAppId"] =
                 "ca-app-pub-7469053965996793~7951340229"
@@ -148,8 +148,8 @@ android {
         create("bible") {
             dimension = "app"
             applicationId = "com.tenhead.bible"
-            versionCode = 27
-            versionName = "1.7.0"
+            versionCode = 28
+            versionName = "1.7.1"
             resValue("string", "app_name", "Daily Bible")
             manifestPlaceholders["admobAppId"] =
                 "ca-app-pub-7469053965996793~1329082397"
@@ -158,8 +158,8 @@ android {
         create("crossStitch") {
             dimension = "app"
             applicationId = "com.tenhead.craftcolor"
-            versionCode = 7
-            versionName = "1.8.0"
+            versionCode = 8
+            versionName = "1.8.1"
             resValue("string", "app_name", "Cross Stitch")
             manifestPlaceholders["admobAppId"] =
                 "ca-app-pub-7469053965996793~3461430873"
@@ -168,8 +168,8 @@ android {
         create("bead") {
             dimension = "app"
             applicationId = "com.tenhead.beadart"
-            versionCode = 4
-            versionName = "1.0.3"
+            versionCode = 5
+            versionName = "1.9.2"
             resValue("string", "app_name", "Bead Art: Color by Number")
             manifestPlaceholders["admobAppId"] =
                 "ca-app-pub-7469053965996793~5626514468"
@@ -178,8 +178,8 @@ android {
         create("brick") {
             dimension = "app"
             applicationId = "com.tenhead.brickart"
-            versionCode = 4
-            versionName = "1.0.3"
+            versionCode = 5
+            versionName = "1.10.0"
             resValue("string", "app_name", "Brick Art: Build by Number")
             manifestPlaceholders["admobAppId"] =
                 "ca-app-pub-7469053965996793~2046362100"
@@ -188,8 +188,8 @@ android {
         create("knit") {
             dimension = "app"
             applicationId = "com.tenhead.knitart"
-            versionCode = 4
-            versionName = "1.0.3"
+            versionCode = 5
+            versionName = "1.11.0"
             resValue("string", "app_name", "Knit Art: Stitch by Number")
             manifestPlaceholders["admobAppId"] =
                 "ca-app-pub-7469053965996793~9182616097"
@@ -198,8 +198,8 @@ android {
         create("mosaic") {
             dimension = "app"
             applicationId = "com.tenhead.mosaicart"
-            versionCode = 4
-            versionName = "1.0.3"
+            versionCode = 5
+            versionName = "1.12.0"
             resValue("string", "app_name", "Mosaic Art: Tile by Number")
             manifestPlaceholders["admobAppId"] =
                 "ca-app-pub-7469053965996793~6230195873"
@@ -208,8 +208,8 @@ android {
         create("glow") {
             dimension = "app"
             applicationId = "com.tenhead.glowart"
-            versionCode = 4
-            versionName = "1.0.3"
+            versionCode = 5
+            versionName = "1.13.0"
             resValue("string", "app_name", "Glow Art: Light by Number")
             manifestPlaceholders["admobAppId"] =
                 "ca-app-pub-7469053965996793~4725542518"
@@ -218,8 +218,8 @@ android {
         create("sticker") {
             dimension = "app"
             applicationId = "com.tenhead.stickerart"
-            versionCode = 4
-            versionName = "1.0.3"
+            versionCode = 5
+            versionName = "1.14.0"
             resValue("string", "app_name", "Sticker Art: Stick by Number")
             manifestPlaceholders["admobAppId"] =
                 "ca-app-pub-7469053965996793~9071981631"
@@ -228,8 +228,8 @@ android {
         create("quilt") {
             dimension = "app"
             applicationId = "com.tenhead.quiltart"
-            versionCode = 3
-            versionName = "1.0.2"
+            versionCode = 4
+            versionName = "1.15.0"
             resValue("string", "app_name", "Quilt Art: Sew by Number")
             manifestPlaceholders["admobAppId"] =
                 "ca-app-pub-7469053965996793~3819654950"
@@ -238,8 +238,8 @@ android {
         create("voxel") {
             dimension = "app"
             applicationId = "com.tenhead.voxelart"
-            versionCode = 3
-            versionName = "1.0.2"
+            versionCode = 4
+            versionName = "1.16.0"
             resValue("string", "app_name", "Voxel Art: 3D Color by Number")
             manifestPlaceholders["admobAppId"] =
                 "ca-app-pub-7469053965996793~1112554386"
