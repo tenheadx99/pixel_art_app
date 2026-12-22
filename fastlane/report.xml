@@ -5,12 +5,22 @@
     
     
       
-      <testcase classname="fastlane.lanes" name="0: default_platform" time="0.000287">
+      <testcase classname="fastlane.lanes" name="0: default_platform" time="0.000281">
         
       </testcase>
     
       
-      <testcase classname="fastlane.lanes" name="1: upload_to_play_store_internal_app_sharing" time="91.962784">
+      <testcase classname="fastlane.lanes" name="1: flutter pub get" time="1.697093">
+        
+      </testcase>
+    
+      
+      <testcase classname="fastlane.lanes" name="2: flutter build appbundle --release --flavor voxel -t lib/main_voxel.dart --dart-define\=FLAVOR\=voxel" time="83.986757">
+        
+      </testcase>
+    
+      
+      <testcase classname="fastlane.lanes" name="3: upload_to_play_store" time="165.384211">
         
       </testcase>
     
